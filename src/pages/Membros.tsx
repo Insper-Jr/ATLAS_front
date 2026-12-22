@@ -33,10 +33,8 @@ function rotuloPosicao(posicoes: PosicaoPermissao[], posicao: string): string {
  *  extra (⭐ 2026-09-22: qualquer cargo sobreponível, não só "bdr"), juntos
  *  com vírgula. Usado tanto na coluna "Posição" da tabela quanto na busca,
  *  senão quem só tem o cargo extra em comum com o termo buscado não aparece. */
-function rotulosDeCargo(posicoes: PosicaoPermissao[], membro: { posicao: string; cargo_extra: string | null }): string {
-  const rotulos = [rotuloPosicao(posicoes, membro.posicao)];
-  if (membro.cargo_extra) rotulos.push(rotuloPosicao(posicoes, membro.cargo_extra));
-  return rotulos.join(", ");
+function rotulosDeCargo(posicoes: PosicaoPermissao[], membro: { posicao: string; cargos_extras?: string[] }): string {
+  return [membro.posicao, ...(membro.cargos_extras ?? [])].map((cargo) => rotuloPosicao(posicoes, cargo)).join(", ");
 }
 
 /** O par de cargo que a pessoa tem agora — sempre uma `posicao` principal,
@@ -46,7 +44,9 @@ function rotulosDeCargo(posicoes: PosicaoPermissao[], membro: { posicao: string;
  *  de qualquer posição principal (ver `posicao_permissao.sobreponivel`). */
 interface EstadoCargo {
   posicao: Posicao;
-  cargoExtra: string | null;
+  /** Os cargos sobreponíveis marcados junto da posição (lista desde
+   *  2026-12-21: dá para acumular mais de um). */
+  cargosExtras: string[];
 }
 
 /** ⭐ 2026-09-16, a pedido — a lista de cargos vira múltipla seleção de
@@ -58,16 +58,20 @@ interface EstadoCargo {
 function alternarCargo(posicoes: PosicaoPermissao[], atual: EstadoCargo, clicado: string): EstadoCargo {
   const ehSobreponivel = posicoes.find((p) => p.posicao === clicado)?.sobreponivel ?? false;
   if (ehSobreponivel && clicado !== atual.posicao) {
-    return { ...atual, cargoExtra: atual.cargoExtra === clicado ? null : clicado };
+    const marcado = atual.cargosExtras.includes(clicado);
+    return {
+      ...atual,
+      cargosExtras: marcado ? atual.cargosExtras.filter((c) => c !== clicado) : [...atual.cargosExtras, clicado],
+    };
   }
   return {
     posicao: clicado,
-    cargoExtra: atual.cargoExtra === clicado ? null : atual.cargoExtra,
+    cargosExtras: atual.cargosExtras.filter((c) => c !== clicado),
   };
 }
 
 function cargoMarcado(atual: EstadoCargo, posicaoDaLinha: string): boolean {
-  return atual.posicao === posicaoDaLinha || atual.cargoExtra === posicaoDaLinha;
+  return atual.posicao === posicaoDaLinha || atual.cargosExtras.includes(posicaoDaLinha);
 }
 
 /** A lista de cargos como checkboxes — substitui o `<select>` único de
@@ -935,7 +939,7 @@ function NovoMembroModal({
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [posicao, setPosicao] = useState<Posicao>("consultor");
-  const [cargoExtra, setCargoExtra] = useState<string | null>(null);
+  const [cargosExtras, setCargosExtras] = useState<string[]>([]);
   const [frenteIds, setFrenteIds] = useState<number[]>([]);
   const [semestreGraduacao, setSemestreGraduacao] = useState("");
   const [nucleoIds, setNucleoIds] = useState<number[]>([]);
@@ -952,7 +956,7 @@ function NovoMembroModal({
   const frenteObrigatoria = posicao === "gerente";
 
   function trocarCargo(novo: EstadoCargo) {
-    setCargoExtra(novo.cargoExtra);
+    setCargosExtras(novo.cargosExtras);
     // Muda o que a frente SIGNIFICA (trava de acesso pro gerente vs. mero
     // metadado de alocação pros outros), a seleção anterior não deveria
     // sobreviver a essa troca sem a pessoa confirmar de novo. O cargo extra
@@ -988,7 +992,7 @@ function NovoMembroModal({
           nome: nome.trim(),
           email_insper: email.trim(),
           posicao,
-          cargo_extra: cargoExtra,
+          cargos_extras: cargosExtras,
           semestre_graduacao: semestreGraduacao ? Number(semestreGraduacao) : null,
           nucleo_ids: nucleoIds,
         },
@@ -1075,7 +1079,7 @@ function NovoMembroModal({
                 <FieldLabel>Posição na plataforma</FieldLabel>
                 <SeletorDeCargo
                   posicoes={contexto.posicoes}
-                  estado={{ posicao, cargoExtra }}
+                  estado={{ posicao, cargosExtras }}
                   onMudar={trocarCargo}
                 />
               </FieldGroup>
@@ -1180,7 +1184,7 @@ function MembroModal({
   const [semestreGraduacao, setSemestreGraduacao] = useState(
     membro.semestre_graduacao ? String(membro.semestre_graduacao) : "",
   );
-  const [cargoExtra, setCargoExtra] = useState<string | null>(membro.cargo_extra);
+  const [cargosExtras, setCargosExtras] = useState<string[]>(membro.cargos_extras ?? []);
   const [nucleoIds, setNucleoIds] = useState<number[]>(membro.nucleo_ids);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
@@ -1192,7 +1196,7 @@ function MembroModal({
   const frenteObrigatoria = posicao === "gerente";
 
   function trocarCargo(novo: EstadoCargo) {
-    setCargoExtra(novo.cargoExtra);
+    setCargosExtras(novo.cargosExtras);
     // O cargo extra ligando/desligando sozinho não muda a posição principal,
     // então não reseta frentes — só quando a posição de fato troca.
     if (novo.posicao !== posicao) setFrenteIds([]);
@@ -1230,9 +1234,9 @@ function MembroModal({
           // `ativo` é espelho de `status` (F2), mandado junto para o front
           // legado que ainda lê o booleano não divergir.
           ativo: status === "ativo",
-          // `alternarCargo` já garante que `cargoExtra` nunca coincide com a
+          // `alternarCargo` já garante que nenhum cargo acumulado coincide com a
           // posição principal selecionada — manda como está.
-          cargo_extra: cargoExtra,
+          cargos_extras: cargosExtras,
           semestre_graduacao: semestreGraduacao ? Number(semestreGraduacao) : null,
           nucleo_ids: nucleoIds,
         },
@@ -1279,8 +1283,9 @@ function MembroModal({
                 <DetailRow>
                   <DetailTerm>Posição</DetailTerm>
                   <DetailValue>
-                    {rotuloPosicao(contexto.posicoes, membro.posicao)}
-                    {membro.cargo_extra && ` · ${rotuloPosicao(contexto.posicoes, membro.cargo_extra)}`}
+                    {[membro.posicao, ...(membro.cargos_extras ?? [])]
+                      .map((cargo) => rotuloPosicao(contexto.posicoes, cargo))
+                      .join(" · ")}
                   </DetailValue>
                 </DetailRow>
                 <DetailRow>
@@ -1379,7 +1384,7 @@ function MembroModal({
                   <FieldLabel>Posição na plataforma</FieldLabel>
                   <SeletorDeCargo
                     posicoes={contexto.posicoes}
-                    estado={{ posicao, cargoExtra }}
+                    estado={{ posicao, cargosExtras }}
                     onMudar={trocarCargo}
                   />
                   <EmptyText style={{ fontSize: "0.7rem" }}>
@@ -1475,7 +1480,7 @@ function MembroModal({
                   setEmail(membro.email_insper);
                   setPosicao(membro.posicao);
                   setStatus(membro.status);
-                  setCargoExtra(membro.cargo_extra);
+                  setCargosExtras(membro.cargos_extras ?? []);
                   setFrenteIds(
                     contexto.usuariosFrentes.filter((uf) => uf.usuario_id === membro.id).map((uf) => uf.frente_id),
                   );

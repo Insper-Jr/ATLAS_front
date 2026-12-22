@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Archive, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRightLeft, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
   createSemestre,
@@ -7,7 +8,9 @@ import {
   updateSemestre,
   type Semestre,
 } from "@/lib/calendario-academico";
-import { ConfirmarModal } from "@/components/ConfirmarModal";
+import { formatarData } from "@/lib/projetos";
+import { getVirada, type EstadoVirada } from "@/lib/virada-gestao";
+import { DIRETORIA } from "@/utils/permissoes";
 import { NovoSemestreModal } from "../NovoSemestreModal";
 import {
   PageCard,
@@ -23,26 +26,32 @@ import { FieldInput } from "@/pages/Bancas.styled";
 
 /**
  * A gestão semestral, de onde vem o semestre que Calendários base,
- * Bancas e Avaliação de Desempenho todos assumem que já existe. Fica aqui, e
- * não espalhada por essas telas, porque abrir/arquivar uma gestão é uma
- * decisão administrativa só, não uma ação de cada funcionalidade que usa o
- * semestre.
+ * Bancas e Avaliação de Desempenho todos assumem que já existe.
+ *
+ * Desde 2026-12-21 trocar de gestão não é mais um botão daqui: quem prepara
+ * a próxima é o assistente de virada (`/virada-gestao`), que cadastra a
+ * gestão nova com antecedência e aplica tudo na data. Este card mostra a
+ * gestão ativa, em que pé está a virada e leva até lá. O "Novo semestre"
+ * direto só sobra para a primeira gestão da plataforma, quando ainda não há
+ * de onde virar.
  */
 export function GestaoSemestralCard() {
-  const { token } = useAuth();
+  const { token, usuario } = useAuth();
   const [semestre, setSemestre] = useState<Semestre | null>(null);
+  const [virada, setVirada] = useState<EstadoVirada | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [criando, setCriando] = useState(false);
   const [editandoNumero, setEditandoNumero] = useState(false);
   const [numero, setNumero] = useState("");
-  const [confirmandoArquivamento, setConfirmandoArquivamento] = useState(false);
+
+  const conduzVirada = !!usuario && DIRETORIA.includes(usuario.posicao);
 
   async function buscar() {
     if (!token) return;
     try {
       const semestres = await getSemestres(token);
-      setSemestre(semestres.find((s) => s.status === "ativa") ?? semestres[0] ?? null);
+      setSemestre(semestres.find((s) => s.status === "ativa") ?? null);
       setErro("");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao carregar");
@@ -55,6 +64,15 @@ export function GestaoSemestralCard() {
     buscar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  useEffect(() => {
+    if (!token || !conduzVirada) return;
+    getVirada(token)
+      .then(setVirada)
+      .catch(() => {
+        // O estado da virada é acessório aqui: sem ele o card mostra só a gestão.
+      });
+  }, [token, conduzVirada]);
 
   // O número da gestão (2026-10-29): 2026.2 é a 51ª, e a próxima nasce com
   // o maior + 1. Aqui dá pra corrigir o da gestão atual.
@@ -70,15 +88,6 @@ export function GestaoSemestralCard() {
     await buscar();
   }
 
-  async function arquivar() {
-    if (!token || !semestre) return;
-    await updateSemestre(semestre.id, { status: "arquivada" }, token);
-    setConfirmandoArquivamento(false);
-    await buscar();
-  }
-
-  // Abrir uma gestão nova arquiva a anterior sozinho (regra do backend, ver
-  // `CreateSemestreUseCase`), aqui só cria e recarrega.
   async function criar(dados: { nome: string; inicio: string; fim: string; numero_gestao: number | null }) {
     if (!token) return;
     await createSemestre(dados, token);
@@ -86,26 +95,35 @@ export function GestaoSemestralCard() {
     await buscar();
   }
 
+  const aberta = virada?.virada ?? null;
+  const anterior = virada?.em_transicao ?? null;
+
   return (
     <PageCard>
       <PageCardHeader style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <PageCardTitle>Gestão semestral</PageCardTitle>
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-          {semestre && (
-            <PageBadge $tone={semestre.status === "ativa" ? "success" : "muted"}>
-              {semestre.status === "ativa" ? "gestão ativa" : "arquivada"}
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+          {semestre && <PageBadge $tone="success">gestão ativa</PageBadge>}
+          {anterior && <PageBadge $tone="warning">em transição com a {anterior.nome}</PageBadge>}
+          {aberta && (
+            <PageBadge $tone={aberta.status === "agendada" ? "success" : "muted"}>
+              {aberta.status === "agendada"
+                ? `virada agendada para ${formatarData(aberta.destino.inicio)}`
+                : "virada em rascunho"}
             </PageBadge>
           )}
-          {semestre?.status === "ativa" && (
-            <PageButtonSm type="button" $variant="outline" onClick={() => setConfirmandoArquivamento(true)}>
-              <Archive size={14} />
-              Arquivar gestão
+          {semestre && conduzVirada && (
+            <PageButtonSm as={Link} to="/virada-gestao" style={{ textDecoration: "none" }}>
+              <ArrowRightLeft size={14} />
+              {anterior ? "Encerrar transição" : aberta ? "Continuar a virada" : "Preparar virada de gestão"}
             </PageButtonSm>
           )}
-          <PageButtonSm type="button" onClick={() => setCriando(true)}>
-            <Plus size={14} />
-            Novo semestre
-          </PageButtonSm>
+          {!carregando && !semestre && (
+            <PageButtonSm type="button" onClick={() => setCriando(true)}>
+              <Plus size={14} />
+              Novo semestre
+            </PageButtonSm>
+          )}
         </div>
       </PageCardHeader>
       <PageCardContent>
@@ -117,8 +135,12 @@ export function GestaoSemestralCard() {
             <EmptyText>
               <strong>{semestre.nome}</strong>
               {semestre.numero_gestao ? ` · ${semestre.numero_gestao}ª gestão` : " · gestão sem número"} ·{" "}
-              {semestre.inicio} a {semestre.fim}. É o semestre que Calendários base, Bancas e Avaliação de Desempenho
-              usam por padrão.
+              {formatarData(semestre.inicio)} a {formatarData(semestre.fim)}. É o semestre que Calendários base, Bancas
+              e Avaliação de Desempenho usam por padrão.
+            </EmptyText>
+            <EmptyText style={{ marginTop: "0.5rem" }}>
+              A troca de gestão é feita pela virada de gestão: a próxima é cadastrada com antecedência e entra sozinha
+              na data de início, sem apagar nada da atual.
             </EmptyText>
             {editandoNumero ? (
               <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginTop: "0.5rem" }}>
@@ -152,27 +174,11 @@ export function GestaoSemestralCard() {
             )}
           </>
         ) : (
-          <EmptyText>Nenhum semestre cadastrado ainda, crie um para liberar o resto da plataforma.</EmptyText>
+          <EmptyText>Nenhuma gestão ativa. Crie a primeira para liberar o resto da plataforma.</EmptyText>
         )}
       </PageCardContent>
 
-      {confirmandoArquivamento && semestre && (
-        <ConfirmarModal
-          titulo="Arquivar gestão"
-          mensagem={`Arquivar a gestão ${semestre.nome}? Os indicadores reiniciam na próxima.`}
-          rotuloConfirmar="Arquivar"
-          onCancelar={() => setConfirmandoArquivamento(false)}
-          onConfirmar={arquivar}
-        />
-      )}
-
-      {criando && (
-        <NovoSemestreModal
-          onCancelar={() => setCriando(false)}
-          onSalvar={criar}
-          numeroSugerido={semestre?.numero_gestao ? semestre.numero_gestao + 1 : null}
-        />
-      )}
+      {criando && <NovoSemestreModal onCancelar={() => setCriando(false)} onSalvar={criar} numeroSugerido={null} />}
     </PageCard>
   );
 }

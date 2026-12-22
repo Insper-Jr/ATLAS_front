@@ -5,6 +5,7 @@ import { NotificacoesProvider, useNotificacoes } from "@/context/NotificacoesCon
 import { useLogoInsperJr } from "@/lib/logo-insper-jr";
 import { Sidebar } from "./Sidebar";
 import { CelebracaoVenda } from "./CelebracaoVenda";
+import { FaixaGestao } from "./FaixaGestao";
 import {
   ID_MENU_LATERAL,
   LayoutWrapper,
@@ -116,6 +117,7 @@ export function Layout() {
         {/* `aria-hidden`: o véu é decorativo, quem fecha por teclado usa Escape. */}
         {menuAberto && <Overlay onClick={() => setMenuAberto(false)} aria-hidden />}
         <Main>
+          <FaixaGestao />
           <Outlet />
         </Main>
         {/* Confetes de projeto vendido (2026-11-05): monta uma vez por

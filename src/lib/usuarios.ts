@@ -33,6 +33,8 @@ export interface UpdateUsuarioPayload {
    *  (`posicao_permissao.sobreponivel`, ver `Config.tsx`), desde que
    *  diferente de `posicao`. `null` para tirar. */
   cargo_extra?: string | null;
+  /** A lista inteira de cargos acumulados; substitui o conjunto. */
+  cargos_extras?: string[];
   /** 1º a 8º semestre da graduação, ou `null` pra limpar. */
   semestre_graduacao?: number | null;
   /** Núcleos da Gestão de Pessoas. Quando vem, substitui o conjunto
@@ -89,6 +91,8 @@ export interface RegistrarUsuarioPayload {
   posicao: Posicao;
   /** Ver `UpdateUsuarioPayload.cargo_extra`. */
   cargo_extra?: string | null;
+  /** A lista inteira de cargos acumulados; substitui o conjunto. */
+  cargos_extras?: string[];
   semestre_graduacao?: number | null;
   nucleo_ids?: number[];
 }

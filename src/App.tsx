@@ -29,6 +29,7 @@ import { Notificacoes } from "@/pages/Notificacoes";
 import { Avaliacoes } from "@/pages/Avaliacoes";
 import { CalendariosBase } from "@/pages/CalendariosBase";
 import { Config } from "@/pages/Config";
+import { ViradaGestao } from "@/pages/virada-gestao/ViradaGestao";
 import { ProjetosList } from "@/pages/projetos/ProjetosList";
 import { ProjetoNovo } from "@/pages/projetos/ProjetoNovo";
 import { ProjetoPage } from "@/pages/projetos/ProjetoPage";
@@ -384,6 +385,9 @@ export default function App() {
                     element={<CalendariosBase />}
                   />
                 </Route>
+                {/* Virada de gestão: quem ocupa um cargo de diretoria. A
+                  página confere a posição, e o backend revalida. */}
+                <Route path="/virada-gestao" element={<ViradaGestao />} />
                 <Route element={<AdminRoute permissao="pode_gerir_membros" />}>
                   <Route path="/membros" element={<Membros />} />
                 </Route>

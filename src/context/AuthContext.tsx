@@ -18,6 +18,8 @@ interface UsuarioResponse {
   /** Cargo extra opcional, soma permissões à posição base — ver
    *  `UsuarioResumo.cargo_extra` em `types/auth.ts`. */
   cargo_extra: Posicao | null;
+  /** Ver `Usuario.cargos_extras`. Ausente em resposta de backend antigo. */
+  cargos_extras?: string[];
   status: StatusUsuario;
   ativo: boolean;
   /** Primeiro acesso pendente, ver `Usuario.senha_provisoria`. */
@@ -166,12 +168,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!dados.senha_provisoria) {
         const catalogo = await getPosicoesPermissoes(token);
         const base = catalogo.find((p) => p.posicao === dados.posicao) ?? PERMISSOES_PLACEHOLDER;
-        const extra = dados.cargo_extra
-          ? catalogo.find((p) => p.posicao === dados.cargo_extra) ?? null
-          : null;
-        permissoes = mesclarPermissoes(base, extra);
+        // Cada cargo acumulado soma as caixas dele às da posição.
+        const extras = dados.cargos_extras ?? (dados.cargo_extra ? [dados.cargo_extra] : []);
+        permissoes = extras.reduce<Permissoes>(
+          (soma, cargo) => mesclarPermissoes(soma, catalogo.find((p) => p.posicao === cargo) ?? null),
+          base,
+        );
       }
-      const completo = { ...dados, permissoes };
+      const completo = { ...dados, cargos_extras: dados.cargos_extras ?? [], permissoes };
       setUsuario(completo);
       localStorage.setItem(USUARIO_CACHE_KEY, JSON.stringify(completo));
       renovarSessao(token);

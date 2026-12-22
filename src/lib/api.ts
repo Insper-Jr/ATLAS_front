@@ -1,6 +1,7 @@
 import { API_URL } from "@/config/config";
 import { avisar } from "@/lib/toast";
 import { comVolta } from "@/lib/volta-login";
+import { gestaoVisualizada } from "@/lib/gestao-visualizada";
 
 interface ApiOptions extends RequestInit {
   token?: string | null;
@@ -77,6 +78,10 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
   // backend não consegue parsear o corpo.
   const isFormData = rest.body instanceof FormData;
 
+  // Durante a transição entre gestões, diz ao backend qual delas a pessoa
+  // escolheu ver (ver `lib/gestao-visualizada.ts`).
+  const gestao = gestaoVisualizada();
+
   let response: Response;
   try {
     response = await fetch(`${API_URL}${endpoint}`, {
@@ -84,6 +89,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
       headers: {
         ...(isFormData ? {} : { "Content-Type": "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(gestao ? { "X-Atlas-Gestao": gestao } : {}),
         ...headers,
       },
     });

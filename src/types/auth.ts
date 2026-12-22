@@ -215,6 +215,9 @@ export interface Usuario {
    *  Guardado aqui à parte só pra telas que precisam mostrar o cargo em si
    *  (ex.: Membros), não pra recalcular permissão. */
   cargo_extra: Posicao | null;
+  /** Todos os cargos acumulados (2026-12-21): a pessoa pode somar mais de um
+   *  cargo sobreponível. `cargo_extra` é sempre o primeiro desta lista. */
+  cargos_extras: string[];
   status: StatusUsuario;
   ativo: boolean;
   /**
@@ -254,6 +257,9 @@ export interface UsuarioResumo {
    *  qualquer cargo marcado `sobreponivel` no catálogo (⭐ 2026-09-22,
    *  generalizado). `null` pra quase todo mundo. */
   cargo_extra: string | null;
+  /** Todos os cargos acumulados (2026-12-21): a pessoa pode somar mais de um
+   *  cargo sobreponível. `cargo_extra` é sempre o primeiro desta lista. */
+  cargos_extras: string[];
   /** Computado no backend (posição base OU `cargo_extra`, permissão
    *  `pode_responsavel_por_vendas`) — quem tem isto entra na lista "quem
    *  vendeu o projeto" do cadastro. */

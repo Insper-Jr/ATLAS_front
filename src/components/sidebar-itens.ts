@@ -1,6 +1,6 @@
 // O catálogo do menu lateral, fora do componente para a tela de
 // Configurações (ordem do menu) poder importar sem carregar o Sidebar.
-import { BarChart3, BookMarked, FolderKanban, ClipboardList, Calendar, CalendarCog, Users, ClipboardCheck, Settings, Star, GraduationCap, UserPlus, Landmark, FileSignature, Vote, ListChecks, HeartPulse, Globe, Megaphone, Flag, Gauge } from "lucide-react";
+import { ArrowRightLeft, BarChart3, BookMarked, FolderKanban, ClipboardList, Calendar, CalendarCog, Users, ClipboardCheck, Settings, Star, GraduationCap, UserPlus, Landmark, FileSignature, Vote, ListChecks, HeartPulse, Globe, Megaphone, Flag, Gauge } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Usuario } from "@/types/auth";
 
@@ -221,6 +221,14 @@ export const navItems: NavItemConfig[] = [
     // Também pra quem só configura a Gestão de Pessoas: a página recorta
     // as seções por caixa.
     visible: (c) => c.pode_administrar_configuracoes || c.pode_configurar_gestao_pessoas,
+  },
+  {
+    icon: ArrowRightLeft,
+    label: "Virada de gestão",
+    path: "/virada-gestao",
+    grupo: "sistema",
+    // Quem ocupa um cargo de diretoria hoje prepara a próxima gestão.
+    visiblePorPosicao: (u) => DIRETORIA.includes(u.posicao),
   },
   {
     icon: ListChecks,
