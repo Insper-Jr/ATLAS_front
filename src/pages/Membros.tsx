@@ -9,7 +9,6 @@ import {
   getUsuarios,
   reenviarSenhaProvisoria,
   registrarUsuario,
-  transferirDiretoria,
   updateUsuario,
   type SenhaProvisoriaEmitida,
 } from "@/lib/usuarios";
@@ -19,6 +18,7 @@ import { getPosicoesPermissoes } from "@/lib/posicoes-permissoes";
 import { getLotes, getPendencias } from "@/lib/desempenho-lotes";
 import { getFaixasDisponiveis, getGradeDeUsuario, getGradesPreenchidas } from "@/lib/grade-horaria";
 import { ConfirmarModal } from "@/components/ConfirmarModal";
+import { FormularioCadastroModal } from "./FormularioCadastroModal";
 import { GradeEditor } from "@/components/grade/GradeEditor";
 import { Th, useOrdenacao, type Colunas } from "@/components/tabela/ordenacao";
 
@@ -244,7 +244,7 @@ export function Membros() {
   const [criandoMembro, setCriandoMembro] = useState(false);
   /** O membro que está tendo a senha de primeiro acesso reemitida. */
   const [reenviandoPara, setReenviandoPara] = useState<UsuarioResumo | null>(null);
-  const [transferindo, setTransferindo] = useState(false);
+  const [abrindoFormulario, setAbrindoFormulario] = useState(false);
   const [termoPesquisa, setTermoPesquisa] = useState("");
   const [filtroPosicao, setFiltroPosicao] = useState("");
   const [filtroFrente, setFiltroFrente] = useState("");
@@ -361,11 +361,12 @@ export function Membros() {
             {membros.length} usuários cadastrados · {membrosAtivos} ativos
           </PageSubheading>
         </PageHeaderText>
-        {/* ninguém se auto-registra, só a diretoria pré-cadastra. */}
+        {/* A diretoria cadastra à mão ou abre o formulário público, por
+            link, para a pessoa se cadastrar sozinha. */}
         {pode(usuario, "acoes_de_pessoas") && (
           <HeaderActions>
-            <PageButton $variant="outline" type="button" onClick={() => setTransferindo(true)}>
-              Transferir diretoria
+            <PageButton $variant="outline" type="button" onClick={() => setAbrindoFormulario(true)}>
+              Abrir formulário de cadastro
             </PageButton>
             <PageButton type="button" onClick={() => setCriandoMembro(true)}>
               Adicionar membro
@@ -582,16 +583,13 @@ export function Membros() {
         />
       )}
 
-      {transferindo && token && usuario && (
-        <TransferirDiretoriaModal
-          membros={membros}
-          diretorAtualId={usuario.id}
-          posicaoAtual={usuario.posicao}
+      {abrindoFormulario && token && (
+        <FormularioCadastroModal
           token={token}
-          onClose={() => setTransferindo(false)}
-          onTransferido={() => {
-            setTransferindo(false);
-            carregarMembros();
+          onClose={() => {
+            setAbrindoFormulario(false);
+            // Quem se cadastrou pelo link enquanto o modal estava aberto.
+            carregarMembros(false);
           }}
         />
       )}
@@ -661,124 +659,6 @@ function GradeMembroModal({
             <GradeEditor faixasDisponiveis={faixasDisponiveis} salvas={salvas} somenteLeitura />
           )}
         </ModalBody>
-      </WideModalContent>
-    </ModalOverlay>
-  );
-}
-
-/**
- * , a virada de gestão. Antes disto a troca eram duas edições soltas
- * (promover uma, rebaixar a outra) e entre elas a plataforma podia ficar com
- * dois diretores ou com nenhum. Aqui é um passo só: o backend promove antes de
- * desligar, e quem sai vira ex-membro, o caso de "fim de gestão".
- */
-function TransferirDiretoriaModal({
-  membros,
-  diretorAtualId,
-  posicaoAtual,
-  token,
-  onClose,
-  onTransferido,
-}: {
-  membros: UsuarioResumo[];
-  diretorAtualId: number;
-  /** O cargo de quem está transferindo — é ele que muda de mão. Não há
-   *  seletor porque não há escolha: você só passa a diretoria que ocupa. */
-  posicaoAtual: Posicao;
-  token: string;
-  onClose: () => void;
-  onTransferido: () => void;
-}) {
-  const [novoDiretorId, setNovoDiretorId] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState("");
-
-  // Quem pode receber: qualquer pessoa ativa que não seja você. A diretoria
-  // que sai é sempre quem está fazendo a transferência.
-  const elegiveis = membros.filter((m) => m.id !== diretorAtualId && m.status === "ativo");
-  const escolhido = elegiveis.find((m) => String(m.id) === novoDiretorId);
-
-  async function handleTransferir(e: React.FormEvent) {
-    e.preventDefault();
-    if (!escolhido) {
-      setErro("Escolha quem vai receber a diretoria.");
-      return;
-    }
-    setSalvando(true);
-    setErro("");
-    try {
-      await transferirDiretoria(
-        { novo_diretor_id: escolhido.id, diretor_atual_id: diretorAtualId, posicao: posicaoAtual },
-        token,
-      );
-      onTransferido();
-    } catch (err) {
-      setErro(err instanceof Error ? err.message : "Erro ao transferir a diretoria");
-    } finally {
-      setSalvando(false);
-    }
-  }
-
-  return (
-    <ModalOverlay onClick={onClose} role="presentation">
-      <WideModalContent onClick={(e) => e.stopPropagation()} role="dialog" aria-labelledby="transferir-titulo">
-        <ModalHeader>
-          <ModalTitle id="transferir-titulo">Transferir {ROTULO_POSICAO[posicaoAtual]}</ModalTitle>
-          <ModalClose type="button" aria-label="Fechar" onClick={onClose}>
-            <X size={18} />
-          </ModalClose>
-        </ModalHeader>
-
-        <FormStack onSubmit={handleTransferir}>
-          <ModalBody>
-            <EditSection>
-              <FieldGroup>
-                <FieldLabel htmlFor="novo-diretor">Quem assume a diretoria</FieldLabel>
-                <FieldSelect
-                  id="novo-diretor"
-                  value={novoDiretorId}
-                  onChange={(e) => setNovoDiretorId(e.target.value)}
-                  required
-                  pesquisavel
-                >
-                  <option value="">Selecione…</option>
-                  {elegiveis.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nome} · {ROTULO_POSICAO[m.posicao]}
-                    </option>
-                  ))}
-                </FieldSelect>
-              </FieldGroup>
-
-              <EditSectionTitle>O que acontece com você</EditSectionTitle>
-
-              <EmptyText style={{ fontSize: "0.7rem" }}>
-                {escolhido ? (
-                  <>
-                    <strong>{escolhido.nome}</strong> passa a ser Diretor(a) e você vira{" "}
-                    <strong>Ex-membro</strong>, o fim de gestão. Você sai da plataforma
-                    na hora, mas todo o seu histórico é preservado.
-                  </>
-                ) : (
-                  <>
-                    Quem assume vira Diretor(a) e você vira <strong>Ex-membro</strong>, mantendo o
-                    histórico. A plataforma nunca fica sem diretoria: a promoção acontece antes.
-                  </>
-                )}
-              </EmptyText>
-
-              {erro && <FormErrorText>{erro}</FormErrorText>}
-            </EditSection>
-          </ModalBody>
-          <ModalFooter>
-            <PageButton $variant="outline" type="button" onClick={onClose}>
-              Cancelar
-            </PageButton>
-            <PageButton type="submit" disabled={salvando || !escolhido}>
-              {salvando ? "Transferindo…" : "Transferir diretoria"}
-            </PageButton>
-          </ModalFooter>
-        </FormStack>
       </WideModalContent>
     </ModalOverlay>
   );

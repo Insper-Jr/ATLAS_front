@@ -11,6 +11,7 @@ import { Login } from "@/pages/Login";
 import { EsqueciSenha } from "@/pages/EsqueciSenha";
 import { RedefinirSenha } from "@/pages/RedefinirSenha";
 import { AprovacaoContratual } from "@/pages/AprovacaoContratual";
+import { CadastroPublico } from "@/pages/CadastroPublico";
 import { ContratosPainel } from "@/pages/ContratosPainel";
 import { IdentidadeInstitucional } from "@/pages/IdentidadeInstitucional";
 import { Sabatina } from "@/pages/sabatina/Sabatina";
@@ -98,6 +99,9 @@ export default function App() {
               cliente) não tem conta no ATLAS. Ver `aprovacao_contratual.py`
               no backend — o token de uso único é a única credencial. */}
             <Route path="/aprovacao/:token" element={<AprovacaoContratual />} />
+            {/* Pública: o formulário de cadastro que a diretoria abre por
+              link. Quem chega aqui ainda não tem conta. */}
+            <Route path="/cadastro/:token" element={<CadastroPublico />} />
             <Route element={<PrivateRoute />}>
               {/* Primeiro acesso: dentro do PrivateRoute (exige sessão) e
                 FORA do Layout, quem ainda não definiu a senha não deve ver o

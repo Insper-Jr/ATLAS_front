@@ -71,8 +71,8 @@ const MATRIZ: Record<Acao, Posicao[]> = {
    *  que o backend já aceitava deles. Anda junto com `mudar_status_projeto`. */
   mover_projeto_kanban: [DIR_PROJETOS, "gerente", "coordenador"],
 
-  /** Cadastrar pessoa, reemitir senha provisória, apagar em definitivo e
-   *  passar o bastão. As duas diretorias com poder — espelha
+  /** Cadastrar pessoa, abrir o formulário público de cadastro, reemitir
+   *  senha provisória e apagar em definitivo. As duas diretorias com poder — espelha
    *  `require_diretoria_de_pessoas` no backend. */
   acoes_de_pessoas: ["diretor_projetos", "diretor_pessoas"],
 

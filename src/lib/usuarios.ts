@@ -111,32 +111,9 @@ export interface SenhaProvisoriaEmitida {
   email_enviado: boolean;
 }
 
-export interface TransferirDiretoriaPayload {
-  novo_diretor_id: number;
-  diretor_atual_id: number;
-  /** QUAL diretoria está sendo passada — são três desde 2026-08-20.
-   *
-   *  Obrigatório, sem padrão, igual ao backend: adivinhar aqui promoveria
-   *  alguém ao cargo errado, e a operação não tem desfazer (ela desliga quem
-   *  sai). Na tela é sempre a posição de quem está transferindo, que é o
-   *  único cargo que a pessoa tem para dar. */
-  posicao: Posicao;
-}
-
 /**
- * A passagem de bastão da virada de gestão, num passo só. O backend
- * promove antes de desligar, para nunca existir um instante sem diretoria, e
- * quem sai vira ex-membro (o caso de "fim de gestão").
- */
-export function transferirDiretoria(dados: TransferirDiretoriaPayload, token: string) {
-  return apiFetch<{ novo_diretor: { id: number; nome: string } }>(
-    "/usuarios/transferir-diretoria",
-    { aviso: "Diretoria transferida", method: "POST", token, body: JSON.stringify(dados) },
-  );
-}
-
-/**
- * ninguém se auto-registra, só a diretoria pré-cadastra um membro.
+ * O cadastro feito pela diretoria. O outro caminho é o formulário público
+ * por link (`lib/cadastro-link.ts`), em que a pessoa se cadastra sozinha.
  *
  * Sem campo de senha: quem cadastra não escolhe a senha de ninguém. O backend
  * sorteia uma provisória, manda por e-mail e devolve aqui.
