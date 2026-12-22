@@ -36,7 +36,9 @@ export interface Semestre {
   numero_gestao: number | null;
   inicio: string;
   fim: string;
-  status: "ativa" | "arquivada";
+  /** `agendada` é a próxima gestão antes de entrar e `transicao` é a anterior
+   *  enquanto as duas ficam visíveis (ver `lib/virada-gestao.ts`). */
+  status: "ativa" | "arquivada" | "agendada" | "transicao";
 }
 
 export const ROTULO_TIPO_DIA: Record<TipoDiaNaoLetivo, string> = {
