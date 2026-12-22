@@ -60,7 +60,7 @@ import {
   InsightMeta,
   InsightAcoes,
 } from "./DashboardBancas.styled";
-import { FUSO } from "@/lib/fuso";
+import { deMilissegundos, FUSO } from "@/lib/fuso";
 
 /** Quem avalia tem 7 dias corridos a partir da banca realizada (2026-09-09).
  *  Espelha `PRAZO_AVALIACAO_DIAS` em `src/utils/avaliacoes_pendentes.py`. */
@@ -224,8 +224,8 @@ export function DashboardBancas({
     // que quebraria se um semestre fosse cadastrado fora de ordem.
     const anterior = semestre
       ? semestres
-          .filter((s) => new Date(s.inicio) < new Date(semestre.inicio))
-          .sort((a, b) => new Date(b.inicio).getTime() - new Date(a.inicio).getTime())[0]
+          .filter((s) => s.inicio.slice(0, 10) < semestre.inicio.slice(0, 10))
+          .sort((a, b) => b.inicio.slice(0, 10).localeCompare(a.inicio.slice(0, 10)))[0]
       : undefined;
     const anteriorDados = anterior
       ? comparecimento(
@@ -665,7 +665,7 @@ export function DashboardBancas({
                         <InsightNome>{banca.nome_projeto}</InsightNome>
                         <InsightMeta>
                           {pendentes.length} {pendentes.length === 1 ? "pessoa não avaliou" : "pessoas não avaliaram"} ·
-                          prazo {new Date(prazo).toLocaleDateString("pt-BR", { timeZone: FUSO })}
+                          prazo {deMilissegundos(prazo).toLocaleDateString("pt-BR", { timeZone: FUSO })}
                         </InsightMeta>
                       </InsightTexto>
                     </MotivoDesabilitado>

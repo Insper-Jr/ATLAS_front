@@ -181,7 +181,7 @@ function porDataMaisProxima(a: Banca, b: Banca): number {
   // Ou seja, a não marcada era a "mais próxima" de todas e liderava a lista.
   if (!a.data_hora) return b.data_hora ? 1 : 0;
   if (!b.data_hora) return -1;
-  return new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime();
+  return paraDataUtc(a.data_hora).getTime() - paraDataUtc(b.data_hora).getTime();
 }
 
 /** O que a tela mostra no lugar da data quando a banca ainda não foi marcada.
@@ -403,7 +403,7 @@ export function Bancas() {
           .sort((a, b) => {
             if (!a.data_hora) return b.data_hora ? 1 : 0;
             if (!b.data_hora) return -1;
-            return new Date(b.data_hora).getTime() - new Date(a.data_hora).getTime();
+            return paraDataUtc(b.data_hora).getTime() - paraDataUtc(a.data_hora).getTime();
           }),
       );
       setContexto({

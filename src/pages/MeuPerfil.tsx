@@ -86,6 +86,11 @@ const NOTIFICACOES_FIXAS: {
   descricao: string;
   somenteDiretoria?: boolean;
   somenteGerente?: boolean;
+  /** Só aparece para quem tem esta caixa de permissão: é a mesma régua que
+   *  o backend usa para decidir quem recebe o aviso. Tipo novo que só chega
+   *  a um grupo TEM de declarar um dos três filtros, senão aparece para o
+   *  consultor como se fosse dele (2026-12-22, rodadas de Health Track). */
+  permissao?: "pode_ver_health_track";
 }[] = [
   { tipo: "justificativa_pedida", titulo: "Justificativa de atraso pedida", descricao: "A diretoria perguntou por que um escopo seu atrasou." },
   { tipo: "banca_remarcada", titulo: "Banca remarcada", descricao: "A data de uma banca sua mudou." },
@@ -118,8 +123,8 @@ const NOTIFICACOES_FIXAS: {
   { tipo: "acao_atribuida", titulo: "Ação atribuída a você", descricao: "Alguém da gestão registrou um problema no seu projeto e você ficou responsável pela próxima ação." },
   { tipo: "acao_concluida", titulo: "Ação concluída", descricao: "Uma ação que você abriu foi concluída." },
   { tipo: "acao_prazo_vencido", titulo: "Ação com prazo vencido", descricao: "Uma ação passou do prazo sem ser concluída." },
-  { tipo: "rodada_health_track_aberta", titulo: "Rodada de Health Track", descricao: "A diretoria abriu uma rodada e há projetos pra avaliar." },
-  { tipo: "rodada_health_track_pendente", titulo: "Rodada de Health Track parada", descricao: "Uma rodada está aberta há uma semana ou mais com projetos pendentes." },
+  { tipo: "rodada_health_track_aberta", titulo: "Rodada de Health Track", descricao: "A diretoria abriu uma rodada e há projetos pra avaliar.", permissao: "pode_ver_health_track" },
+  { tipo: "rodada_health_track_pendente", titulo: "Rodada de Health Track parada", descricao: "Uma rodada está aberta há uma semana ou mais com projetos pendentes.", permissao: "pode_ver_health_track" },
 ];
 
 const OPCOES_TEMA: { valor: PreferenciaTema; rotulo: string; Icone: typeof Sun }[] = [
@@ -450,7 +455,8 @@ export function MeuPerfil() {
               {NOTIFICACOES_FIXAS.filter(
                 (n) =>
                   (!n.somenteDiretoria || DIRETORIA.includes(usuario.posicao)) &&
-                  (!n.somenteGerente || usuario.posicao === "gerente"),
+                  (!n.somenteGerente || usuario.posicao === "gerente") &&
+                  (!n.permissao || usuario.permissoes?.[n.permissao] === true),
               ).map((n) => (
                 <PermissaoItem key={n.tipo}>
                   <input type="checkbox" checked disabled />

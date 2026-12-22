@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, List, Plus, Trash2, Upload } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { getFrentes } from "@/lib/frentes";
 import {
@@ -164,7 +165,14 @@ export function CalendariosBase() {
         getSemestres(token),
         getFrentes(token),
       ]);
-      const ativo = semestres.find((s) => s.status === "ativa") ?? semestres[0] ?? null;
+      // `?semestre=` abre a gestão pedida no lugar da ativa: é por onde a
+      // virada de gestão sobe os calendários da gestão que ainda vai entrar.
+      const pedido = Number(new URLSearchParams(window.location.search).get("semestre"));
+      const ativo =
+        semestres.find((s) => s.id === pedido) ??
+        semestres.find((s) => s.status === "ativa") ??
+        semestres[0] ??
+        null;
       setSemestre(ativo);
       setFrentes(listaFrentes as Frente[]);
       setFrenteAtiva((atual) => atual ?? (listaFrentes as Frente[])[0]?.id ?? null);
@@ -440,7 +448,7 @@ export function CalendariosBase() {
   function navegarMes(passo: number) {
     setMesVisivel((atual) => {
       if (!atual) return atual;
-      const proximo = new Date(atual);
+      const proximo = new Date(atual.getTime());
       proximo.setDate(1);
       proximo.setMonth(proximo.getMonth() + passo);
       return proximo;
@@ -471,6 +479,12 @@ export function CalendariosBase() {
             O calendário acadêmico de cada frente em {semestre.nome}. É ele que define o dia útil
             dos projetos daquela frente.
           </PageSubheading>
+          {semestre.status === "agendada" && (
+            <PageSubheading>
+              Esta gestão ainda não entrou: você está subindo os calendários dela pela{" "}
+              <Link to="/virada-gestao?passo=2">virada de gestão</Link>.
+            </PageSubheading>
+          )}
         </PageHeaderText>
       </PageHeaderRow>
 

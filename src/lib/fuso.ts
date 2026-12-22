@@ -45,6 +45,16 @@ export function paraDataUtc(iso: string): Date {
   return new Date(temFuso ? iso : `${iso}Z`);
 }
 
+/**
+ * Um `Date` a partir de milissegundos (resultado de `getTime()` ou de conta
+ * com ele). Existe para o lint: `new Date(variavel)` é proibido fora deste
+ * arquivo, porque com uma string do backend ele erra o fuso em silêncio.
+ * Aqui o tipo `number` garante que não é esse o caso.
+ */
+export function deMilissegundos(ms: number): Date {
+  return new Date(ms);
+}
+
 export interface PartesEmBrasilia {
   ano: number;
   mes: number;

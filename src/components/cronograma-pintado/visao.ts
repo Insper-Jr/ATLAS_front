@@ -93,7 +93,7 @@ export function mesesDaJanela(inicio: string, fim: string): Date[] {
   atual.setDate(1);
   const limite = new Date(`${fim}T12:00:00`);
   while (atual <= limite) {
-    meses.push(new Date(atual));
+    meses.push(new Date(atual.getTime()));
     atual.setMonth(atual.getMonth() + 1);
   }
   return meses;

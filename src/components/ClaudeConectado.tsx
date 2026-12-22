@@ -16,14 +16,16 @@ import {
   PageButtonSm,
   EmptyText,
 } from "@/styles/page.styled";
+import { formatarData, formatarDataHora } from "@/lib/projetos";
 import { Explicacao } from "@/pages/MeuPerfil.styled";
 import { ToggleRow } from "@/pages/Membros.styled";
 import { FormErrorText } from "@/pages/Bancas.styled";
 
+// Os carimbos do backend são UTC sem "Z": `formatarDataHora` é quem sabe
+// ler e mostrar no relógio de Brasília. `new Date(iso)` cru mostrava 3h a mais.
 function quando(iso: string | null): string {
   if (!iso) return "ainda não usado";
-  const d = new Date(iso);
-  return d.toLocaleDateString("pt-BR") + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return formatarDataHora(iso).replace(" ", " às ");
 }
 
 /**
@@ -127,7 +129,7 @@ export function ClaudeConectado() {
                 style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}
               >
                 <span>
-                  <strong>{c.cliente}</strong> · conectado em {new Date(c.criado_em).toLocaleDateString("pt-BR")} · último uso:{" "}
+                  <strong>{c.cliente}</strong> · conectado em {formatarData(c.criado_em)} · último uso:{" "}
                   {quando(c.ultimo_uso_em)}
                 </span>
                 <span style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>

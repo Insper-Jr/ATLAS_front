@@ -67,7 +67,7 @@ import {
   Veu,
 } from "./ArquivoContratos.styled";
 import { ehArquivoOffice } from "@/lib/arquivos";
-import { FUSO } from "@/lib/fuso";
+import { FUSO, paraDataUtc } from "@/lib/fuso";
 
 const PREFIXO_DELETADO = "[DELETADO] ";
 const FONTE_MONTSERRAT = "https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap";
@@ -81,7 +81,7 @@ function tamanhoLegivel(bytes: number): string {
 }
 
 function dataCurta(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO });
+  return paraDataUtc(iso).toLocaleDateString("pt-BR", { timeZone: FUSO });
 }
 
 /** Montserrat só nesta página (o painel de Contratos a usa nos títulos). */
