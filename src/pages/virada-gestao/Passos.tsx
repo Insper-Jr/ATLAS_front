@@ -345,6 +345,10 @@ export function PassoPessoas({ virada, salvar, usuarios, cargos }: PropsPessoas)
             não combinam entre si.
           </Texto>
           <Texto>
+            <strong>Semestre da graduação:</strong> quem fica na empresa sobe um semestre na virada (o 8º não sobe).
+            Quem não acompanhou a turma é corrigido depois, em Membros.
+          </Texto>
+          <Texto>
             <strong>Núcleos:</strong> na virada todo mundo sai do núcleo em que estava
             {virada.resumo.vinculos_de_nucleo > 0 ? ` (${virada.resumo.vinculos_de_nucleo} vínculo(s) hoje)` : ""}. Os
             núcleos continuam cadastrados e as pessoas são recolocadas à mão depois, em Membros ou em Configurações.
@@ -846,6 +850,7 @@ export function PassoResumo({ virada, onAgendar, onDesagendar, onDescartar, ocup
       `${resumo.pessoas.mudam} mudam de cargo, ${resumo.pessoas.saem} viram ex-membros`,
       !pendencias.some((p) => p.chave === "pessoas"),
     ],
+    ["Semestre da graduação", "Quem fica na empresa sobe um semestre", true],
     [
       "Núcleos",
       resumo.vinculos_de_nucleo > 0

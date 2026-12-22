@@ -11,6 +11,7 @@ import {
   agendarVirada,
   atualizarVirada,
   cancelarVirada,
+  definirMenuDaVirada,
   desagendarVirada,
   encerrarTransicao,
   getVirada,
@@ -209,6 +210,17 @@ export function ViradaGestao() {
             </PageBadge>
             <PageBadge>entra em {formatarData(virada.destino.inicio)}</PageBadge>
           </PageStats>
+        )}
+        {estado.virada_em_andamento && (
+          <PageButton
+            type="button"
+            $variant="outline"
+            disabled={ocupado}
+            title="Vale para toda a diretoria. Escondida, a página continua em Configurações."
+            onClick={() => executar(() => definirMenuDaVirada(!estado.virada_no_menu, tokenAtual))}
+          >
+            {estado.virada_no_menu ? "Esconder da barra lateral" : "Mostrar na barra lateral"}
+          </PageButton>
         )}
       </PageHeader>
 

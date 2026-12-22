@@ -56,8 +56,11 @@ export interface NavItemConfig {
    *  "Sabatina" só existe enquanto há eleição aberta em que ela vota;
    *  "Avaliação de Desempenho" aparece pra quem tem algo na fila, seja qual
    *  for a posição. Quando o item também tem `visiblePorPosicao`, o dado
-   *  SOMA à posição (um OU), não substitui. */
-  visivelDinamico?: "sabatina" | "fila_desempenho";
+   *  SOMA à posição (um OU), não substitui.
+   *  "Virada de gestão" é a exceção: só aparece para a diretoria E enquanto
+   *  há uma virada em andamento que ninguém escondeu; sem isso, o caminho
+   *  é por Configurações. */
+  visivelDinamico?: "sabatina" | "fila_desempenho" | "virada_gestao";
 }
 
 // A ordem DENTRO desta lista só decide a ordem dentro do próprio grupo — o
@@ -227,7 +230,9 @@ export const navItems: NavItemConfig[] = [
     label: "Virada de gestão",
     path: "/virada-gestao",
     grupo: "sistema",
-    // Quem ocupa um cargo de diretoria hoje prepara a próxima gestão.
+    // Só enquanto há uma virada em andamento (rascunho, agendada ou
+    // transição). Para começar uma, o caminho é Configurações.
+    visivelDinamico: "virada_gestao",
     visiblePorPosicao: (u) => DIRETORIA.includes(u.posicao),
   },
   {

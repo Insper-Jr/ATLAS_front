@@ -83,6 +83,20 @@ export interface EstadoGestao {
   ativa: Gestao | null;
   /** A gestão anterior, enquanto as duas ficam visíveis. */
   em_transicao: Gestao | null;
+  /** Há rascunho, virada agendada ou transição aberta. */
+  virada_em_andamento: boolean;
+  /** O item "Virada de gestão" aparece na barra lateral da diretoria: há
+   *  virada em andamento e ninguém escolheu esconder. */
+  virada_no_menu: boolean;
+}
+
+/** Avisa o menu de que uma virada começou ou terminou, para o item
+ *  "Virada de gestão" aparecer ou sumir sem recarregar a página. */
+export const EVENTO_VIRADA_MUDOU = "atlas:virada-mudou";
+
+function avisarQueMudou<T>(resposta: T): T {
+  window.dispatchEvent(new Event(EVENTO_VIRADA_MUDOU));
+  return resposta;
 }
 
 export interface EstadoVirada extends EstadoGestao {
@@ -111,7 +125,7 @@ export function iniciarVirada(dados: GestaoNovaPayload, token: string) {
     method: "POST",
     token,
     body: JSON.stringify(dados),
-  });
+  }).then(avisarQueMudou);
 }
 
 /** Salva um pedaço do rascunho. Sem aviso: é chamada a cada escolha. */
@@ -126,7 +140,10 @@ export function atualizarVirada(
 }
 
 export function agendarVirada(token: string) {
-  return apiFetch<Virada>("/virada-gestao/agendar", { aviso: "Virada agendada", method: "POST", token });
+  // Com a data de início já vencida, agendar aplica na hora e abre a transição.
+  return apiFetch<Virada>("/virada-gestao/agendar", { aviso: "Virada agendada", method: "POST", token }).then(
+    avisarQueMudou,
+  );
 }
 
 export function desagendarVirada(token: string) {
@@ -134,7 +151,19 @@ export function desagendarVirada(token: string) {
 }
 
 export function cancelarVirada(token: string) {
-  return apiFetch<void>("/virada-gestao", { aviso: "Rascunho descartado", method: "DELETE", token });
+  return apiFetch<void>("/virada-gestao", { aviso: "Rascunho descartado", method: "DELETE", token }).then(
+    avisarQueMudou,
+  );
+}
+
+/** Mostra ou esconde o item da barra lateral, para toda a diretoria. */
+export function definirMenuDaVirada(mostrar: boolean, token: string) {
+  return apiFetch<EstadoVirada>("/virada-gestao/menu", {
+    aviso: mostrar ? "Virada de gestão de volta à barra lateral" : "Virada de gestão fora da barra lateral",
+    method: "PUT",
+    token,
+    body: JSON.stringify({ mostrar }),
+  }).then(avisarQueMudou);
 }
 
 export function encerrarTransicao(token: string) {
@@ -148,5 +177,5 @@ export function encerrarTransicao(token: string) {
     aviso: "Transição encerrada",
     method: "POST",
     token,
-  });
+  }).then(avisarQueMudou);
 }

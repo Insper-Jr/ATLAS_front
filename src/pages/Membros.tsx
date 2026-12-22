@@ -1060,13 +1060,13 @@ function NovoMembroModal({
               </FieldGroup>
 
               <FieldGroup>
-                <FieldLabel htmlFor="novo-membro-email">E-mail Insper</FieldLabel>
+                <FieldLabel htmlFor="novo-membro-email">E-mail pessoal</FieldLabel>
                 <FieldInput
                   id="novo-membro-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nome@al.insper.edu.br"
+                  placeholder="nome@email.com"
                   required
                 />
               </FieldGroup>
@@ -1362,14 +1362,14 @@ function MembroModal({
                 <FieldGroup>
                   {/* O email é a credencial de login e o destino da recuperação
                       de senha. Editável pela diretoria para corrigir erro de
-                      cadastro ou troca de email institucional. */}
-                  <FieldLabel htmlFor="email-membro">E-mail Insper</FieldLabel>
+                      cadastro ou troca de e-mail. É o e-mail pessoal do membro. */}
+                  <FieldLabel htmlFor="email-membro">E-mail pessoal</FieldLabel>
                   <FieldInput
                     id="email-membro"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nome@al.insper.edu.br"
+                    placeholder="nome@email.com"
                     required
                   />
                 </FieldGroup>

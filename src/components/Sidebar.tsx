@@ -8,6 +8,8 @@ import { GRUPOS, navItems, type NavItemConfig } from "./sidebar-itens";
 import { getNotificacoes, marcarNotificacaoLida } from "@/lib/notificacoes";
 import { getMinhasEleicoes } from "@/lib/sabatina";
 import { getMinhaFila } from "@/lib/desempenho-avaliacoes";
+import { EVENTO_VIRADA_MUDOU, getEstadoGestao } from "@/lib/virada-gestao";
+import { DIRETORIA } from "@/utils/permissoes";
 import type { Notificacao } from "@/types/notificacao";
 import { useLogoInsperJr } from "@/lib/logo-insper-jr";
 import { Bell, LogOut } from "lucide-react";
@@ -74,6 +76,10 @@ export function Sidebar({ aberta = false }: SidebarProps) {
   // Mesma ideia pra fila de avaliação de desempenho: quem não é coordenador
   // nem consultor de posição ainda pode ter o que responder.
   const [temFilaDesempenho, setTemFilaDesempenho] = useState(false);
+  // "Virada de gestão" só entra no menu da diretoria enquanto há uma virada
+  // em andamento e ninguém a escondeu; fora disso o caminho é o card de
+  // Configurações.
+  const [temVirada, setTemVirada] = useState(false);
   const usuarioId = usuario?.id;
   const posicao = usuario?.posicao;
 
@@ -99,12 +105,24 @@ export function Sidebar({ aberta = false }: SidebarProps) {
             /* idem */
           });
       }
+      if (posicao && DIRETORIA.includes(posicao)) {
+        getEstadoGestao(token)
+          .then((estado) => {
+            if (ativo) setTemVirada(estado.virada_no_menu);
+          })
+          .catch(() => {
+            /* idem */
+          });
+      }
     };
     void consultar();
     const timer = window.setInterval(consultar, 5 * 60_000);
+    // Criar, descartar ou encerrar uma virada muda o menu na hora.
+    window.addEventListener(EVENTO_VIRADA_MUDOU, consultar);
     return () => {
       ativo = false;
       window.clearInterval(timer);
+      window.removeEventListener(EVENTO_VIRADA_MUDOU, consultar);
     };
   }, [token, usuarioId, posicao]);
 
@@ -158,6 +176,7 @@ export function Sidebar({ aberta = false }: SidebarProps) {
 
   const itensVisiveis = navItems.filter((item) => {
     if (item.visivelDinamico === "sabatina") return temSabatina;
+    if (item.visivelDinamico === "virada_gestao" && !temVirada) return false;
     if (item.visivelDinamico === "fila_desempenho" && temFilaDesempenho) return true;
     if (item.visiblePorPosicao) {
       return !!usuario && item.visiblePorPosicao(usuario);
