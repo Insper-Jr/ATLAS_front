@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff } from "lucide-react";
 import { theme } from "@/styles/theme";
 import { useAuth } from "@/context/AuthContext";
 import { CATALOGO_DO_MENU, GRUPOS_DO_MENU } from "@/components/sidebar-itens";
 import { getConfiguracao, updateConfiguracao } from "@/lib/configuracao";
-import { mover, ordenarPor, type MenuOrdem } from "@/lib/menu-ordem";
+import { ABA_SEMPRE_VISIVEL, mover, ordenarPor, type MenuOrdem } from "@/lib/menu-ordem";
 import {
   EmptyText,
   ErrorText,
+  PageBadge,
   PageButton,
   PageButtonSm,
   PageCard,
@@ -51,6 +52,13 @@ const Item = styled.div`
   border-top: 1px solid ${theme.colors.border};
 `;
 
+const Rotulo = styled.span<{ $oculta: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: ${theme.spacing.sm};
+  color: ${({ $oculta }) => ($oculta ? theme.colors.mutedForeground : "inherit")};
+`;
+
 const Setas = styled.div`
   display: flex;
   gap: 0.25rem;
@@ -69,11 +77,15 @@ const Rodape = styled.div`
  * ordem vale para a empresa inteira. "Avaliação de Desempenho" aparece em
  * dois grupos porque são dois caminhos: a fila (Desempenho) e o painel
  * (Gestão), cada um no grupo que o cargo enxerga.
+ *
+ * O olho esconde a aba do menu de todo mundo (2026-12-22, a pedido). A
+ * página continua existindo e abre por link; só o item some da barra.
  */
 export function OrdemMenuCard() {
   const { token, recarregarUsuario } = useAuth();
   const [grupos, setGrupos] = useState<string[]>(GRUPOS_DO_MENU.map((g) => g.chave));
   const [itens, setItens] = useState<Record<string, string[]>>({});
+  const [ocultos, setOcultos] = useState<string[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
@@ -95,6 +107,7 @@ export function OrdemMenuCard() {
           proximo[g.chave] = ordenarPor(padraoPorGrupo[g.chave], (p) => p, salvo?.itens?.[g.chave]);
         }
         setItens(proximo);
+        setOcultos(salvo?.ocultos ?? []);
       })
       .catch((err) => setErro(err instanceof Error ? err.message : "Erro ao carregar a ordem do menu"))
       .finally(() => setCarregando(false));
@@ -105,7 +118,7 @@ export function OrdemMenuCard() {
     setSalvando(true);
     setErro("");
     try {
-      await updateConfiguracao({ menu_ordem: { grupos, itens } }, token);
+      await updateConfiguracao({ menu_ordem: { grupos, itens, ocultos } }, token);
       // O menu lê a ordem da sessão (`/auth/me`), então recarrega pra
       // aparecer na hora, sem sair da página.
       await recarregarUsuario();
@@ -119,6 +132,11 @@ export function OrdemMenuCard() {
   function restaurar() {
     setGrupos(GRUPOS_DO_MENU.map((g) => g.chave));
     setItens({ ...padraoPorGrupo });
+    setOcultos([]);
+  }
+
+  function alternarOculta(path: string) {
+    setOcultos((lista) => (lista.includes(path) ? lista.filter((p) => p !== path) : [...lista, path]));
   }
 
   const rotuloDe = (path: string, grupo: string) =>
@@ -128,12 +146,13 @@ export function OrdemMenuCard() {
   return (
     <PageCard>
       <PageCardHeader>
-        <PageCardTitle>Ordem do menu</PageCardTitle>
+        <PageCardTitle>Menu lateral: ordem e abas escondidas</PageCardTitle>
       </PageCardHeader>
       <PageCardContent>
         <EmptyText style={{ fontSize: "0.75rem" }}>
           A ordem das categorias e das abas do menu lateral, para todo mundo. Cada pessoa continua
-          vendo só o que a posição dela permite.
+          vendo só o que a posição dela permite. O olho esconde a aba do menu de todo mundo: a página
+          continua existindo e abre por link, só o item some da barra.
         </EmptyText>
         {carregando && <EmptyText>Carregando...</EmptyText>}
         {!carregando && (
@@ -153,8 +172,23 @@ export function OrdemMenuCard() {
                 </GrupoCabecalho>
                 {(itens[chave] ?? []).map((path, ii) => (
                   <Item key={path}>
-                    <span>{rotuloDe(path, chave)}</span>
+                    <Rotulo $oculta={ocultos.includes(path)}>
+                      {rotuloDe(path, chave)}
+                      {ocultos.includes(path) && <PageBadge $tone="muted">escondida</PageBadge>}
+                    </Rotulo>
                     <Setas>
+                      {path !== ABA_SEMPRE_VISIVEL && (
+                        <PageButtonSm
+                          $variant="outline"
+                          type="button"
+                          onClick={() => alternarOculta(path)}
+                          aria-pressed={ocultos.includes(path)}
+                          aria-label={ocultos.includes(path) ? "Mostrar aba no menu" : "Esconder aba do menu"}
+                          title={ocultos.includes(path) ? "Mostrar aba no menu" : "Esconder aba do menu"}
+                        >
+                          {ocultos.includes(path) ? <EyeOff size={14} /> : <Eye size={14} />}
+                        </PageButtonSm>
+                      )}
                       <PageButtonSm $variant="outline" type="button" disabled={ii === 0} onClick={() => setItens({ ...itens, [chave]: mover(itens[chave], ii, -1) })} aria-label="Subir aba">
                         <ChevronUp size={14} />
                       </PageButtonSm>
@@ -171,7 +205,7 @@ export function OrdemMenuCard() {
         {erro && <ErrorText>{erro}</ErrorText>}
         <Rodape>
           <PageButton type="button" disabled={salvando || carregando} onClick={salvar}>
-            {salvando ? "Salvando..." : "Salvar ordem"}
+            {salvando ? "Salvando..." : "Salvar menu"}
           </PageButton>
           <PageButton $variant="outline" type="button" disabled={salvando || carregando} onClick={restaurar}>
             Voltar ao padrão

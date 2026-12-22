@@ -287,7 +287,14 @@ export function ViradaGestao() {
               onSalvar={salvarGestao}
             />
           )}
-          {virada && passo === 2 && <PassoCalendarios virada={virada} />}
+          {virada && passo === 2 && (
+            <PassoCalendarios
+              virada={virada}
+              onRenomear={(frenteId, de, para) =>
+                executar(() => atualizarVirada({ calendario_renomeado: { frente_id: frenteId, de, para } }, tokenAtual))
+              }
+            />
+          )}
           {virada && passo > 2 && passo < 8 && !apoio && <PageLoadingBlock />}
           {virada && apoio && passo === 3 && (
             <PassoPessoas virada={virada} salvar={salvar} usuarios={apoio.usuarios} cargos={apoio.cargos} />

@@ -11,6 +11,7 @@ import {
   getCalendariosDaFrente,
   getSemestres,
   lerCalendarioPdf,
+  renomearCalendario,
   ROTULO_TIPO_DIA,
   type DiaNaoLetivo,
   type LeituraPdf,
@@ -142,6 +143,8 @@ export function CalendariosBase() {
      uma opção: eles aparecem sempre, como os feriados nacionais. */
   const [visiveis, setVisiveis] = useState<Set<string>>(new Set());
   const [criando, setCriando] = useState(false);
+  const [renomeando, setRenomeando] = useState(false);
+  const [nomeEditado, setNomeEditado] = useState("");
   const [nomeNovo, setNomeNovo] = useState("");
   const [dias, setDias] = useState<DiaNaoLetivo[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -382,6 +385,23 @@ export function CalendariosBase() {
    *
    *  Sozinho de propósito: quem acabou de criar vai subir o PDF em seguida, e
    *  é com um só à vista que os botões de gravar destravam. */
+  /** Troca o nome do calendário que está sozinho na tela. O servidor leva
+   *  junto o padrão da frente e os escopos que apontavam para o nome antigo. */
+  async function renomear() {
+    const nome = nomeEditado.trim();
+    if (!token || !semestre || !frenteAtiva || !alvo || !nome || nome === alvo) return;
+    try {
+      await renomearCalendario(semestre.id, frenteAtiva, alvo, nome, token);
+      setVisiveis(new Set([nome]));
+      setRenomeando(false);
+      setAviso("");
+      await carregarCalendarios();
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : "Não foi possível renomear o calendário");
+      setRenomeando(false);
+    }
+  }
+
   function criarCalendario() {
     const nome = nomeNovo.trim();
     if (!nome) return;
@@ -557,6 +577,18 @@ export function CalendariosBase() {
               title={`Projetos de ${nomeFrente} que não escolherem calendário passam a seguir este`}
             >
               Tornar padrão
+            </PageButton>
+          )}
+          {alvo && (
+            <PageButton
+              type="button"
+              $variant="ghost"
+              onClick={() => {
+                setNomeEditado(alvo);
+                setRenomeando(true);
+              }}
+            >
+              Renomear
             </PageButton>
           )}
           <PageButton type="button" $variant="ghost" onClick={() => setCriando(true)}>
@@ -814,6 +846,44 @@ export function CalendariosBase() {
               </PageButton>
             </ModalFooter>
           </WideModalContent>
+        </ModalOverlay>
+      )}
+
+      {renomeando && alvo && (
+        <ModalOverlay onMouseDown={() => setRenomeando(false)}>
+          <NarrowModalContent onMouseDown={(e) => e.stopPropagation()}>
+            <ModalHeader>
+              <ModalTitle>Renomear {alvo}</ModalTitle>
+              <ModalClose type="button" onClick={() => setRenomeando(false)}>
+                ×
+              </ModalClose>
+            </ModalHeader>
+            <ModalBody>
+              <FieldGroup>
+                <FieldLabel htmlFor="nome-editado-calendario">Nome do calendário em {semestre.nome}</FieldLabel>
+                <FieldInput
+                  id="nome-editado-calendario"
+                  maxLength={30}
+                  autoFocus
+                  value={nomeEditado}
+                  onChange={(e) => setNomeEditado(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && renomear()}
+                />
+              </FieldGroup>
+            </ModalBody>
+            <ModalFooter>
+              <PageButton type="button" $variant="outline" onClick={() => setRenomeando(false)}>
+                Cancelar
+              </PageButton>
+              <PageButton
+                type="button"
+                disabled={!nomeEditado.trim() || nomeEditado.trim() === alvo}
+                onClick={renomear}
+              >
+                Renomear
+              </PageButton>
+            </ModalFooter>
+          </NarrowModalContent>
         </ModalOverlay>
       )}
 

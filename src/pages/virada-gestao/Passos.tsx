@@ -230,8 +230,21 @@ export function PassoGestaoNova({ virada, numeroSugerido, nomeDaAtual, fimDaAtua
 
 // ------------------------------------------------------------ 2. Calendários base
 
-export function PassoCalendarios({ virada }: { virada: Virada }) {
+interface PropsCalendarios {
+  virada: Virada;
+  onRenomear: (frenteId: number, de: string, para: string | null) => Promise<void>;
+}
+
+export function PassoCalendarios({ virada, onRenomear }: PropsCalendarios) {
   const obrigatorios = virada.calendarios.filter((c) => c.obrigatorio);
+  // Calendários que só existem na gestão nova: são os candidatos a "é o
+  // mesmo de antes, com outro nome".
+  const jaUsados = new Set(virada.calendarios.map((c) => `${c.frente_id}|${c.renomeado_para}`));
+  const novosDaFrente = (frenteId: number | null, atual: string | null) =>
+    virada.calendarios
+      .filter((c) => c.frente_id === frenteId && c.variante !== null && c.dias_na_origem === 0 && c.dias_no_destino > 0)
+      .filter((c) => c.variante === atual || !jaUsados.has(`${c.frente_id}|${c.variante}`))
+      .map((c) => ({ value: c.variante as string, label: c.variante as string }));
   const enviados = obrigatorios.filter((c) => c.dias_no_destino > 0).length;
   return (
     <PageCard>
@@ -245,7 +258,9 @@ export function PassoCalendarios({ virada }: { virada: Virada }) {
         <Pilha>
           <Texto>
             É o único passo obrigatório: sem o calendário, a contagem de dias úteis dos cronogramas da gestão nova sai
-            errada. A lista vem dos calendários que existem na {virada.origem.nome}.
+            errada. A lista vem dos calendários que existem na {virada.origem.nome}. Se um deles mudou de nome na{" "}
+            {virada.destino.nome}, aponte qual é o novo: os projetos que seguiam o antigo passam a seguir o novo na
+            virada.
           </Texto>
           {virada.calendarios.length === 0 ? (
             <EmptyText>A {virada.origem.nome} não tem calendário base carregado, então nenhum é cobrado.</EmptyText>
@@ -267,13 +282,39 @@ export function PassoCalendarios({ virada }: { virada: Virada }) {
                       <TableCell>{c.variante ?? (c.frente_id === null ? "Feriados e recessos" : "Único")}</TableCell>
                       <TableCell>{c.dias_na_origem} dias</TableCell>
                       <TableCell>
-                        {c.dias_no_destino > 0 ? (
-                          <PageBadge $tone="success">{c.dias_no_destino} dias</PageBadge>
-                        ) : c.obrigatorio ? (
-                          <PageBadge $tone="warning">pendente</PageBadge>
-                        ) : (
-                          <PageBadge $tone="muted">opcional</PageBadge>
-                        )}
+                        <Linha>
+                          {c.dias_no_destino > 0 ? (
+                            <PageBadge $tone="success">
+                              {c.dias_no_destino} dias{c.renomeado_para ? ` como ${c.renomeado_para}` : ""}
+                            </PageBadge>
+                          ) : c.obrigatorio ? (
+                            <PageBadge $tone="warning">pendente</PageBadge>
+                          ) : (
+                            <PageBadge $tone="muted">opcional</PageBadge>
+                          )}
+                          {c.frente_id !== null &&
+                            c.variante !== null &&
+                            c.dias_na_origem > 0 &&
+                            (c.renomeado_para !== null || c.dias_no_destino === 0) &&
+                            novosDaFrente(c.frente_id, c.renomeado_para).length > 0 && (
+                              <CelulaLarga>
+                                <SelectCustom
+                                  aria-label={`Novo nome de ${c.variante} na ${virada.destino.nome}`}
+                                  value={c.renomeado_para ?? ""}
+                                  onChange={(e) =>
+                                    onRenomear(c.frente_id as number, c.variante as string, e.target.value || null)
+                                  }
+                                >
+                                  <option value="">Mudou de nome?</option>
+                                  {novosDaFrente(c.frente_id, c.renomeado_para).map((o) => (
+                                    <option key={o.value} value={o.value}>
+                                      Agora é {o.label}
+                                    </option>
+                                  ))}
+                                </SelectCustom>
+                              </CelulaLarga>
+                            )}
+                        </Linha>
                       </TableCell>
                     </TableRow>
                   ))}

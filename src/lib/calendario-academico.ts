@@ -133,6 +133,25 @@ export function getCalendariosDaFrente(semestreId: number, frenteId: number, tok
   );
 }
 
+/**
+ * Troca o nome de um calendário da frente. O nome é a chave, então o
+ * servidor leva junto o padrão da frente e os escopos que apontavam para ele.
+ */
+export function renomearCalendario(
+  semestreId: number,
+  frenteId: number,
+  atual: string,
+  nome: string,
+  token: string,
+) {
+  return apiFetch<{ nome: string }>(`/semestres/${semestreId}/calendarios/${encodeURIComponent(atual)}`, {
+    aviso: "Calendário renomeado",
+    method: "PATCH",
+    token,
+    body: JSON.stringify({ frente_id: frenteId, nome }),
+  });
+}
+
 /** Define qual calendário da frente vale para quem não escolheu o dele. */
 export function definirCalendarioPadrao(
   frenteId: number,

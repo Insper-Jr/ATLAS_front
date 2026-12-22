@@ -174,7 +174,10 @@ export function Sidebar({ aberta = false }: SidebarProps) {
     }
   }
 
+  // Abas que a diretoria escondeu do menu de todo mundo, em Configurações.
+  const ocultos = usuario?.menu_ordem?.ocultos ?? [];
   const itensVisiveis = navItems.filter((item) => {
+    if (ocultos.includes(item.path)) return false;
     if (item.visivelDinamico === "sabatina") return temSabatina;
     if (item.visivelDinamico === "virada_gestao" && !temVirada) return false;
     if (item.visivelDinamico === "fila_desempenho" && temFilaDesempenho) return true;

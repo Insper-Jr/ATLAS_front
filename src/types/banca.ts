@@ -392,7 +392,7 @@ export interface Configuracao {
   gp_aviso_corpo: string;
   /** Ordem do menu lateral escolhida pela diretoria (2026-10-21); nulo =
    *  ordem do código. Ver `lib/menu-ordem.ts`. */
-  menu_ordem?: { grupos: string[]; itens: Record<string, string[]> } | null;
+  menu_ordem?: { grupos: string[]; itens: Record<string, string[]>; ocultos?: string[] } | null;
 }
 
 export interface BancaFrente {

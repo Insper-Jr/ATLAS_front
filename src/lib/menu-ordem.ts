@@ -1,5 +1,6 @@
 /**
- * Ordem do menu lateral escolhida pela diretoria (2026-10-21, a pedido).
+ * Ordem do menu lateral escolhida pela diretoria (2026-10-21, a pedido), e
+ * as abas que ela escondeu de todo mundo.
  *
  * Vive em `configuracao.menu_ordem` e chega na sessão por `/auth/me`. Grupo
  * ou caminho que não esteja na lista fica no fim, na ordem do código, então
@@ -10,7 +11,13 @@
 export interface MenuOrdem {
   grupos: string[];
   itens: Record<string, string[]>;
+  /** Caminhos das abas escondidas do menu de todo mundo (2026-12-22). A
+   *  página continua existindo; só o item some da barra lateral. */
+  ocultos?: string[];
 }
+
+/** A aba que nunca pode ser escondida: é nela que se desfaz a escolha. */
+export const ABA_SEMPRE_VISIVEL = "/config";
 
 /** Devolve `lista` na ordem de `preferida`; o que não está em `preferida`
  *  vai para o fim, na ordem original. */

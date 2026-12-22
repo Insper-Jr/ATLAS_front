@@ -49,7 +49,10 @@ export interface CalendarioDaVirada {
   frente_nome: string | null;
   variante: string | null;
   dias_na_origem: number;
+  /** Com `renomeado_para`, são os dias do calendário de nome novo. */
   dias_no_destino: number;
+  /** O nome com que este calendário segue na gestão nova, quando mudou. */
+  renomeado_para: string | null;
   obrigatorio: boolean;
 }
 
@@ -133,6 +136,8 @@ export function atualizarVirada(
   dados: Partial<Omit<GestaoNovaPayload, "numero_gestao">> & { numero_gestao?: number | null;
     dados?: Omit<DadosVirada, "passos_concluidos">;
     passos?: Partial<Record<PassoMarcavel, boolean>>;
+    /** `para` nulo desfaz. */
+    calendario_renomeado?: { frente_id: number; de: string; para: string | null };
   },
   token: string,
 ) {
