@@ -297,7 +297,7 @@ export function Avaliacoes() {
         }
         return true;
       })
-      .sort((a, b) => new Date(b.data_hora).getTime() - new Date(a.data_hora).getTime());
+      .sort((a, b) => paraDataUtc(b.data_hora).getTime() - paraDataUtc(a.data_hora).getTime());
   }, [historico, filtroSemestre, filtroCoordenador, filtroConsultor, filtroEscopo, filtroResultado, avaliacoes]);
 
   /* Coordenador e escopo saem de OUTRAS listas (o histórico traz só o id), e

@@ -160,7 +160,7 @@ export function Desempenho({ embutido = false }: { embutido?: boolean } = {}) {
     .sort((a, b) => {
       if (!a.banca.data_hora) return b.banca.data_hora ? 1 : 0;
       if (!b.banca.data_hora) return -1;
-      return new Date(b.banca.data_hora).getTime() - new Date(a.banca.data_hora).getTime();
+      return paraDataUtc(b.banca.data_hora).getTime() - paraDataUtc(a.banca.data_hora).getTime();
     });
 
   const avaliacoesDoSemestre = avaliacoesSubmetidas.filter((item) => item.banca.semestre_id === dados.semestre_id);

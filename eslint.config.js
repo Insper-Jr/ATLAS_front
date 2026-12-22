@@ -31,6 +31,32 @@ export default tseslint.config(
       globals: globals.browser,
     },
   },
+  // Fuso (2026-12-22). O backend manda instantes em UTC sem o "Z", e
+  // `new Date("2026-12-22T01:34:00")` lê isso como hora LOCAL: a tela mostra
+  // 3h a mais. Aconteceu em tela nova após tela nova, porque dependia de cada
+  // um lembrar de `paraDataUtc`. Agora o lint barra `new Date(x)` com uma
+  // variável ou um campo: o caminho é sempre `lib/fuso.ts`. Continuam livres
+  // `new Date()`, `new Date(ano, mes, dia)` e `new Date(`${dia}T12:00:00`)`
+  // (o meio-dia local dos calendários, que é deliberado).
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/fuso.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "NewExpression[callee.name='Date'][arguments.length=1][arguments.0.type=/^(Identifier|MemberExpression)$/]",
+          message:
+            "Não use new Date(valor): data do backend é UTC sem \"Z\" e sai 3h errada. Para mostrar, formatarData / formatarDataHora (@/lib/projetos). Para calcular, paraDataUtc(iso) (@/lib/fuso). Se for número, deMilissegundos(ms); se for Date, new Date(d.getTime()).",
+        },
+        {
+          selector: "CallExpression[callee.object.name='Date'][callee.property.name='parse']",
+          message: "Não use Date.parse: use paraDataUtc(iso).getTime() (@/lib/fuso), que lê o UTC do backend certo.",
+        },
+      ],
+    },
+  },
   // O service worker roda fora da página: `self`, `caches`, `clients` são do
   // escopo dele, não de `window`.
   {

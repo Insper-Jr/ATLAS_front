@@ -268,7 +268,7 @@ export function PainelLotes() {
       .filter(
         (l) => frenteId === null || l.projeto_ids.some((pid) => frenteIdsPorProjeto.get(pid)?.includes(frenteId)),
       )
-      .sort((a, b) => new Date(b.data_fim).getTime() - new Date(a.data_fim).getTime());
+      .sort((a, b) => paraDataUtc(b.data_fim).getTime() - paraDataUtc(a.data_fim).getTime());
   }, [lotes, mostrarTodos, filtroTipo, filtroFrente, frenteIdsPorProjeto]);
   const totalFechados = lotes.filter((l) => !l.aberto).length;
 
