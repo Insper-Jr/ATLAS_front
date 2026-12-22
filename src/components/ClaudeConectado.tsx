@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { desconectarMcp, getMinhasConexoesMcp, getStatusMcp, type ConexaoMcp, type StatusMcp } from "@/lib/mcp";
+import {
+  definirCriarTarefasMcp,
+  desconectarMcp,
+  getMinhasConexoesMcp,
+  getStatusMcp,
+  type ConexaoMcp,
+  type StatusMcp,
+} from "@/lib/mcp";
 import {
   PageCard,
   PageCardHeader,
@@ -10,6 +17,7 @@ import {
   EmptyText,
 } from "@/styles/page.styled";
 import { Explicacao } from "@/pages/MeuPerfil.styled";
+import { ToggleRow } from "@/pages/Membros.styled";
 import { FormErrorText } from "@/pages/Bancas.styled";
 
 function quando(iso: string | null): string {
@@ -24,6 +32,10 @@ function quando(iso: string | null): string {
  * Mostra as conexões vivas do Claude da pessoa com o ATLAS e deixa
  * desconectar. Some inteiro quando o conector não está ligado no ambiente
  * (`/mcp/status`), para não anunciar algo que não existe.
+ *
+ * Criar tarefas (2026-12-21) é um segundo sim, por conexão: a pessoa
+ * autorizou o Claude a ler, e só passa a gravar se ela marcar a caixa aqui.
+ * A caixa só aparece quando o ambiente oferece a ação.
  */
 export function ClaudeConectado() {
   const { token } = useAuth();
@@ -31,6 +43,7 @@ export function ClaudeConectado() {
   const [conexoes, setConexoes] = useState<ConexaoMcp[]>([]);
   const [erro, setErro] = useState("");
   const [removendo, setRemovendo] = useState<number | null>(null);
+  const [mudando, setMudando] = useState<number | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -69,6 +82,20 @@ export function ClaudeConectado() {
     }
   }
 
+  async function definirCriarTarefas(id: number, permitir: boolean) {
+    if (!token) return;
+    setErro("");
+    setMudando(id);
+    try {
+      const atualizada = await definirCriarTarefasMcp(id, permitir, token);
+      setConexoes((atual) => atual.map((c) => (c.id === id ? { ...c, pode_criar_tarefas: atualizada.pode_criar_tarefas } : c)));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível mudar a permissão");
+    } finally {
+      setMudando(null);
+    }
+  }
+
   return (
     <PageCard>
       <PageCardHeader>
@@ -81,6 +108,14 @@ export function ClaudeConectado() {
           <br />
           <code>{status.url}</code>
           <br />O Claude só lê, sempre com a sua visão do ATLAS. Desconectar aqui derruba o acesso na hora.
+          {status.criar_tarefas && (
+            <>
+              <br />
+              Se você marcar "Permitir criar tarefas", ele também cria tarefas no kanban dos seus projetos, em seu
+              nome. Antes de criar ele mostra a lista e espera o seu ok: leia, porque a tarefa sai com o seu nome e
+              é você quem explica à equipe. Editar, mover, concluir e apagar continuam só no ATLAS.
+            </>
+          )}
         </Explicacao>
         {conexoes.length === 0 ? (
           <EmptyText>Nenhum Claude conectado.</EmptyText>
@@ -95,9 +130,22 @@ export function ClaudeConectado() {
                   <strong>{c.cliente}</strong> · conectado em {new Date(c.criado_em).toLocaleDateString("pt-BR")} · último uso:{" "}
                   {quando(c.ultimo_uso_em)}
                 </span>
-                <PageButtonSm type="button" $variant="outline" disabled={removendo === c.id} onClick={() => void desconectar(c.id)}>
-                  {removendo === c.id ? "Desconectando…" : "Desconectar"}
-                </PageButtonSm>
+                <span style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
+                  {status.criar_tarefas && (
+                    <ToggleRow>
+                      <input
+                        type="checkbox"
+                        checked={c.pode_criar_tarefas}
+                        disabled={mudando === c.id}
+                        onChange={(e) => void definirCriarTarefas(c.id, e.target.checked)}
+                      />
+                      Permitir criar tarefas
+                    </ToggleRow>
+                  )}
+                  <PageButtonSm type="button" $variant="outline" disabled={removendo === c.id} onClick={() => void desconectar(c.id)}>
+                    {removendo === c.id ? "Desconectando…" : "Desconectar"}
+                  </PageButtonSm>
+                </span>
               </li>
             ))}
           </ul>
