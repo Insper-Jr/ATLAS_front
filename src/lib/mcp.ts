@@ -12,6 +12,8 @@ export interface StatusMcp {
   ativo: boolean;
   /** A URL que a pessoa cola no Claude ao adicionar o conector. */
   url: string | null;
+  /** O ambiente oferece criar tarefas pelo Claude (2026-12-21)? */
+  criar_tarefas?: boolean;
 }
 
 export interface PedidoAutorizacao {
@@ -30,6 +32,8 @@ export interface ConexaoMcp {
   ultimo_uso_em: string | null;
   usuario_id: number;
   usuario_nome: string | null;
+  /** O segundo sim: esta conexão pode criar tarefas em nome da pessoa. */
+  pode_criar_tarefas: boolean;
 }
 
 export function getStatusMcp(token: string) {
@@ -57,6 +61,16 @@ export function recusarPedido(pedidoId: string, token: string) {
 
 export function getMinhasConexoesMcp(token: string) {
   return apiFetch<ConexaoMcp[]>("/mcp/conexoes/minhas", { token });
+}
+
+/** Liga ou desliga "Permitir criar tarefas" numa conexão da própria pessoa. */
+export function definirCriarTarefasMcp(conexaoId: number, permitir: boolean, token: string) {
+  return apiFetch<ConexaoMcp>(`/mcp/conexoes/${conexaoId}`, {
+    method: "PATCH",
+    token,
+    body: JSON.stringify({ pode_criar_tarefas: permitir }),
+    aviso: permitir ? "O Claude agora pode criar tarefas por você" : "O Claude voltou a só ler",
+  });
 }
 
 export function desconectarMcp(conexaoId: number, token: string) {
