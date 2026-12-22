@@ -26,6 +26,7 @@ export function PainelDesempenho() {
         >
           Avaliações
         </TabLink>
+        <TabLink to="/avaliacao-desempenho/painel/resumo">Resumo</TabLink>
         <TabLink to="/avaliacao-desempenho/painel/relatorio">Relatórios</TabLink>
         <TabLink to="/avaliacao-desempenho/painel/lotes">Formulários</TabLink>
         <TabLink to="/avaliacao-desempenho/painel/pdi">PDI</TabLink>

@@ -724,3 +724,68 @@ export const CriterioEditorBlock = styled.div`
   border-radius: ${theme.borderRadius.md};
   background: ${theme.colors.muted};
 `;
+
+/* Aba Resumo */
+
+/** Quantas respostas ficaram abaixo de 3, em 3 e acima de 3, numa barra só. */
+export const BarraEmpilhada = styled.div`
+  display: flex;
+  height: 0.5rem;
+  min-width: 6rem;
+  border-radius: ${theme.borderRadius.full};
+  background: ${theme.colors.secondary};
+  overflow: hidden;
+`;
+
+export const BarraEmpilhadaParte = styled.div<{ $percent: number; $cor: string }>`
+  width: ${({ $percent }) => $percent}%;
+  background: ${({ $cor }) => $cor};
+`;
+
+export const PreenchimentoLista = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${theme.spacing.md};
+`;
+
+export const PreenchimentoLinha = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(4rem, 1fr) 7rem;
+  align-items: center;
+  gap: ${theme.spacing.md};
+  font-size: ${theme.fontSize.sm};
+
+  @media (max-width: ${theme.breakpoints.sm}px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    & > :nth-child(2) {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+  }
+`;
+
+export const PreenchimentoNome = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+
+  & > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: ${theme.colors.foreground};
+  }
+`;
+
+export const PreenchimentoNumero = styled.span`
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: ${theme.colors.mutedForeground};
+
+  strong {
+    color: ${theme.colors.foreground};
+    font-weight: ${theme.fontWeight.semibold};
+  }
+`;

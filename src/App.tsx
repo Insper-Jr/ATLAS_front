@@ -55,6 +55,7 @@ import { MeusMentorados } from "@/pages/avaliacao-desempenho/MeusMentorados";
 import { PainelDesempenho } from "@/pages/avaliacao-desempenho/painel/PainelDesempenho";
 import { PainelAvaliacoes } from "@/pages/avaliacao-desempenho/painel/PainelAvaliacoes";
 import { PainelRelatorio } from "@/pages/avaliacao-desempenho/painel/PainelRelatorio";
+import { PainelResumo } from "@/pages/avaliacao-desempenho/painel/PainelResumo";
 import { PainelLotes } from "@/pages/avaliacao-desempenho/painel/PainelLotes";
 import { PainelPdi } from "@/pages/avaliacao-desempenho/painel/PainelPdi";
 import { PainelFormularios } from "@/pages/avaliacao-desempenho/painel/PainelFormularios";
@@ -270,6 +271,7 @@ export default function App() {
                       index
                       element={<Navigate to="avaliadores" replace />}
                     />
+                    <Route path="resumo" element={<PainelResumo />} />
                     <Route path="relatorio" element={<PainelRelatorio />} />
                     <Route path="avaliadores" element={<PainelAvaliacoes />} />
                     <Route path="avaliados" element={<PainelAvaliacoes />} />

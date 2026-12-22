@@ -320,3 +320,40 @@ export interface DesempenhoRelatorio {
   usuario_id: number;
   lotes: DesempenhoRelatorioLote[];
 }
+
+/** Aba "Resumo" do painel: o que o formulário pede de cada pessoa, com a
+ *  equipe atual dos projetos (mesma conta da lista de pendências). */
+export interface DesempenhoResumoEsperada {
+  avaliado_id: number;
+  form_type: DesempenhoPapel;
+  respondida: boolean;
+}
+
+export interface DesempenhoResumoLote {
+  id: number;
+  nome: string;
+  tipo: DesempenhoTipo;
+  data_inicio: string;
+  data_fim: string;
+  aberto: boolean;
+  esperadas: DesempenhoResumoEsperada[];
+}
+
+/** Sem autor nem comentário: é dado de estatística. */
+export interface DesempenhoResumoAvaliacao {
+  id: number;
+  lote_id: number;
+  papel: DesempenhoPapel | null;
+  avaliado_id: number;
+  nota_geral: number;
+  eh_escopo: boolean;
+  /** Só na Avaliação do Escopo, e nulo quando não deu para saber qual. */
+  escopo: { escopo_id: number | null; nome: string; frente_id: number | null } | null;
+  /** Só os critérios de nota (os de texto ficam de fora). */
+  notas: { label: string; nota: number }[];
+}
+
+export interface DesempenhoResumo {
+  lotes: DesempenhoResumoLote[];
+  avaliacoes: DesempenhoResumoAvaliacao[];
+}
