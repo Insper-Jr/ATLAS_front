@@ -13,6 +13,9 @@ export interface Tarefa {
   /** A coluna do kanban, configurável pela diretoria, não mais um ENUM. */
   coluna_id: number;
   criado_por: number;
+  /** Por onde nasceu. `null` = pela tela; "claude" = pelo conector do Claude,
+   *  a pedido de `criado_por`. */
+  origem?: string | null;
   criado_em: string;
   /** Só muda quando o STATUS muda, alimenta a "última movimentação". */
   movida_em: string;
