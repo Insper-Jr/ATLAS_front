@@ -278,6 +278,11 @@ function CardArrastavel({
           {rotuloResponsaveis(tarefa.responsavel_ids.map(nomeUsuario))}
         </span>
       </CardMeta>
+      {tarefa.origem === "claude" && (
+        <GrupoTag title="Criada pelo Claude, a pedido de quem aparece como autor no detalhe">
+          Criado com o Claude
+        </GrupoTag>
+      )}
       {progresso && (
         <GrupoTag title="Esta tarefa foi dividida: uma parte por pessoa">
           parte · {progresso.feitas}/{progresso.total}

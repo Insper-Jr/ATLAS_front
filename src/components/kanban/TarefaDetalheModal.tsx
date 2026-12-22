@@ -335,7 +335,10 @@ export function TarefaDetalheModal({ tarefa, colunas, usuarios, usuariosAtribuiv
               )}
               <DetalheItem>
                 <DetalheRotulo>Criada por</DetalheRotulo>
-                <DetalheValor>{nomeUsuario(tarefa.criado_por)}</DetalheValor>
+                <DetalheValor>
+                  {nomeUsuario(tarefa.criado_por)}
+                  {tarefa.origem === "claude" ? ", com o Claude" : ""}
+                </DetalheValor>
               </DetalheItem>
               <DetalheItem>
                 <DetalheRotulo>Criada em</DetalheRotulo>
