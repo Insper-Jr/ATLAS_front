@@ -25,6 +25,7 @@ import {
   ROTULO_STATUS,
 } from "@/lib/projetos";
 import { getUsuarios } from "@/lib/usuarios";
+import { guardarCacheTela, lerCacheTela } from "@/lib/cache-tela";
 import { getProjetosComVaga, getSolicitacoesRecebidas } from "@/lib/vagas";
 import { ProjetoKanbanBoard } from "@/components/kanban/ProjetoKanbanBoard";
 import { Ponto } from "@/components/kanban/Kanban.styled";
@@ -89,13 +90,23 @@ function normalizarBusca(texto: string): string {
     .trim();
 }
 
+/** O que a tela guarda entre uma visita e outra (ver `lib/cache-tela.ts`). */
+interface FotoProjetos {
+  projetos: ProjetoResumo[];
+  frentes: Frente[];
+  usuarios: UsuarioResumo[];
+}
+
 export function ProjetosList() {
   const { usuario, token } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [projetos, setProjetos] = useState<ProjetoResumo[]>([]);
-  const [frentes, setFrentes] = useState<Frente[]>([]);
-  const [usuarios, setUsuarios] = useState<UsuarioResumo[]>([]);
+  // A foto da última visita (ver `lib/cache-tela.ts`): a tela abre com ela
+  // e `carregar` troca pelos dados novos quando o backend responde.
+  const [foto] = useState(() => lerCacheTela<FotoProjetos>("projetos", usuario?.id));
+  const [projetos, setProjetos] = useState<ProjetoResumo[]>(foto?.projetos ?? []);
+  const [frentes, setFrentes] = useState<Frente[]>(foto?.frentes ?? []);
+  const [usuarios, setUsuarios] = useState<UsuarioResumo[]>(foto?.usuarios ?? []);
   const [frentesSelecionadas, setFrentesSelecionadas] = useState<number[]>([]);
   const [filtroAberto, setFiltroAberto] = useState(false);
   // Independente do modo "Arquivados": dá pra misturar os arquivados na
@@ -208,6 +219,11 @@ export function ProjetosList() {
       setProjetos(projetosResp);
       setFrentes(frentesResp);
       setUsuarios(usuariosResp);
+      guardarCacheTela<FotoProjetos>("projetos", usuario?.id, {
+        projetos: projetosResp,
+        frentes: frentesResp,
+        usuarios: usuariosResp,
+      });
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao carregar projetos");
     } finally {

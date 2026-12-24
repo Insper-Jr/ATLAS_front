@@ -39,6 +39,7 @@ import {
 } from "@/lib/bancas";
 import { codigoDoErro, CODIGO_BANCA_LOTADA } from "@/lib/api";
 import type { BancaEsperandoAprovacao, MinhaEntradaBancaPendente } from "@/lib/bancas";
+import { guardarCacheTela, lerCacheTela } from "@/lib/cache-tela";
 import { getUsuarios } from "@/lib/usuarios";
 import {
   createAvaliacao,
@@ -229,6 +230,17 @@ interface Contexto {
   faltamAvaliarNoPrazo: Record<number, number[]>;
 }
 
+/** O que a tela guarda entre uma visita e outra (ver `lib/cache-tela.ts`). */
+interface FotoBancas {
+  bancas: Banca[];
+  candidaturas: Candidatura[];
+  paraAvaliar: Banca[];
+  jaAvaliadas: Banca[];
+  contexto: Contexto;
+  formulario: FormularioAtivo | null;
+  esperandoAprovacao: BancaEsperandoAprovacao[];
+}
+
 export function Bancas() {
   /* Chegada pelo card "bancas nos próximos 7 dias" do monitoramento
      (/bancas?banca=123): a lista aqui é longa, então rola até a banca e a
@@ -239,7 +251,13 @@ export function Bancas() {
   const refDestacada = useRef<HTMLDivElement>(null);
 
   const { usuario, token } = useAuth();
-  const [bancas, setBancas] = useState<Banca[]>([]);
+  // A foto da última visita (ver `lib/cache-tela.ts`): a tela abre com ela
+  // e `recarregar` troca pelos dados novos quando o backend responde.
+  const [foto] = useState(() => lerCacheTela<FotoBancas>("bancas", usuario?.id));
+  /** Já há dados na tela? A busca da montagem só troca o conteúdo pelo bloco
+   *  de carregamento quando não há nada para mostrar. */
+  const temDados = useRef(!!foto);
+  const [bancas, setBancas] = useState<Banca[]>(foto?.bancas ?? []);
   /** Cache banca_id → BancaDetalhes, pré-buscado em background assim que
    *  `bancas` chega, pra "ver mais" abrir instantâneo em vez de esperar os
    *  ~10s do fetch on-open contra o Supabase remoto. Se a banca não estiver
@@ -252,12 +270,12 @@ export function Bancas() {
   useEffect(() => {
     refDestacada.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [bancaDestacada, bancas]);
-  const [candidaturas, setCandidaturas] = useState<Candidatura[]>([]);
-  const [paraAvaliar, setParaAvaliar] = useState<Banca[]>([]);
-  const [jaAvaliadas, setJaAvaliadas] = useState<Banca[]>([]);
-  const [contexto, setContexto] = useState<Contexto | null>(null);
-  const [formulario, setFormulario] = useState<FormularioAtivo | null>(null);
-  const [carregando, setCarregando] = useState(true);
+  const [candidaturas, setCandidaturas] = useState<Candidatura[]>(foto?.candidaturas ?? []);
+  const [paraAvaliar, setParaAvaliar] = useState<Banca[]>(foto?.paraAvaliar ?? []);
+  const [jaAvaliadas, setJaAvaliadas] = useState<Banca[]>(foto?.jaAvaliadas ?? []);
+  const [contexto, setContexto] = useState<Contexto | null>(foto?.contexto ?? null);
+  const [formulario, setFormulario] = useState<FormularioAtivo | null>(foto?.formulario ?? null);
+  const [carregando, setCarregando] = useState(!foto);
   const [erro, setErro] = useState("");
   const [bancaDetalhe, setBancaDetalhe] = useState<Banca | null>(null);
   const [bancaAvaliar, setBancaAvaliar] = useState<Banca | null>(null);
@@ -271,7 +289,9 @@ export function Bancas() {
    *  (§5.5, §8) — o atalho de fora do projeto. */
   const [bancaResultado, setBancaResultado] = useState<Banca | null>(null);
   /** A fila "Esperando aprovação" — bancas realizadas sem veredito. */
-  const [esperandoAprovacao, setEsperandoAprovacao] = useState<BancaEsperandoAprovacao[]>([]);
+  const [esperandoAprovacao, setEsperandoAprovacao] = useState<BancaEsperandoAprovacao[]>(
+    foto?.esperandoAprovacao ?? [],
+  );
   // `?aba=calendario` é o link do botão "Bancas" em /calendario — sem ler
   // a query aqui, quem clicasse lá sempre caía na aba padrão (alocação) e
   // precisava trocar de aba à mão.
@@ -344,7 +364,7 @@ export function Bancas() {
    * alcance não se sabe aqui, como confirmar uma troca). O prefetch abaixo
    * rebusca o que sumiu.
    */
-  async function recarregar(bancasAfetadas?: number[]) {
+  async function recarregar(bancasAfetadas?: number[], daMontagem = false) {
     if (!token || !usuario) return;
     setDetalhesCache((atual) => {
       if (!Array.isArray(bancasAfetadas)) return {};
@@ -352,7 +372,11 @@ export function Bancas() {
       for (const id of bancasAfetadas) delete copia[id];
       return copia;
     });
-    setCarregando(true);
+    // A busca da montagem roda por baixo quando a tela já tem o que mostrar
+    // (a foto da última visita, ou a segunda passada que o `usuario`
+    // revalidado dispara). Depois de uma ação a tela segue trocando pelo
+    // bloco de carregamento, como sempre.
+    if (!(daMontagem && temDados.current)) setCarregando(true);
     setErro("");
     try {
       const [bancasResp, candidaturasResp, avaliarResp, avaliacoesResp, usuarios, escopos, escoposVendidos, frentes, bancasFrentes, equipesProjeto, formularioAtivo, solicitacoesTroca, esperandoAprovacaoResp, minhasEntradasPendentes, pendentesDeTodos] =
@@ -378,12 +402,11 @@ export function Bancas() {
         ]);
       setBancas(bancasResp);
       setCandidaturas(candidaturasResp);
-      setParaAvaliar(
-        avaliarResp
-          .map((item) => bancasResp.find((b) => b.id === item.banca_id))
-          .filter((b): b is Banca => b != null)
-          .sort(porDataMaisProxima),
-      );
+      const paraAvaliarNovo = avaliarResp
+        .map((item) => bancasResp.find((b) => b.id === item.banca_id))
+        .filter((b): b is Banca => b != null)
+        .sort(porDataMaisProxima);
+      setParaAvaliar(paraAvaliarNovo);
       const bancasAvaliadasIds = new Set(
         avaliacoesResp
           .filter((a) => a.avaliador_id === usuario.id && a.status === "submetida")
@@ -392,21 +415,20 @@ export function Bancas() {
       const candidaturaBancaIds = new Set(
         candidaturasResp.filter((c) => c.usuario_id === usuario.id).map((c) => c.banca_id),
       );
-      setJaAvaliadas(
-        bancasResp
-          .filter(
-            (b) =>
-              b.status === "realizada" && bancasAvaliadasIds.has(b.id) && candidaturaBancaIds.has(b.id),
-          )
-          // Decrescente (mais recente primeiro), e sem data no fim — mesma
-          // razão de `porDataMaisProxima`.
-          .sort((a, b) => {
-            if (!a.data_hora) return b.data_hora ? 1 : 0;
-            if (!b.data_hora) return -1;
-            return paraDataUtc(b.data_hora).getTime() - paraDataUtc(a.data_hora).getTime();
-          }),
-      );
-      setContexto({
+      const jaAvaliadasNovo = bancasResp
+        .filter(
+          (b) =>
+            b.status === "realizada" && bancasAvaliadasIds.has(b.id) && candidaturaBancaIds.has(b.id),
+        )
+        // Decrescente (mais recente primeiro), e sem data no fim — mesma
+        // razão de `porDataMaisProxima`.
+        .sort((a, b) => {
+          if (!a.data_hora) return b.data_hora ? 1 : 0;
+          if (!b.data_hora) return -1;
+          return paraDataUtc(b.data_hora).getTime() - paraDataUtc(a.data_hora).getTime();
+        });
+      setJaAvaliadas(jaAvaliadasNovo);
+      const contextoNovo: Contexto = {
         usuarios,
         escopos,
         escoposVendidos,
@@ -432,9 +454,20 @@ export function Bancas() {
             (mapa[item.banca_id] ??= []).push(item.usuario_id);
             return mapa;
           }, {}),
-      });
+      };
+      setContexto(contextoNovo);
       setFormulario(formularioAtivo);
       setEsperandoAprovacao(esperandoAprovacaoResp);
+      temDados.current = true;
+      guardarCacheTela<FotoBancas>("bancas", usuario.id, {
+        bancas: bancasResp,
+        candidaturas: candidaturasResp,
+        paraAvaliar: paraAvaliarNovo,
+        jaAvaliadas: jaAvaliadasNovo,
+        contexto: contextoNovo,
+        formulario: formularioAtivo,
+        esperandoAprovacao: esperandoAprovacaoResp,
+      });
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao carregar bancas");
     } finally {
@@ -443,7 +476,7 @@ export function Bancas() {
   }
 
   useEffect(() => {
-    recarregar();
+    recarregar(undefined, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, usuario]);
 

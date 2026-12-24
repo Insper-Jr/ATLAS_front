@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import { getPosicoesPermissoes, mesclarPermissoes } from "@/lib/posicoes-permissoes";
 import { desativarPush, sincronizarPush } from "@/lib/push";
+import { limparCacheTela } from "@/lib/cache-tela";
 import { ehCelular } from "@/utils/dispositivo";
 import type { Usuario, Permissoes, Posicao, StatusUsuario } from "@/types/auth";
 
@@ -215,6 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // aparelho deixa de receber os avisos de quem saiu. Roda de carona,
     // sem esperar.
     void desativarPush(token);
+    limparCacheTela();
     localStorage.removeItem("token");
     localStorage.removeItem(USUARIO_CACHE_KEY);
     // Vai pro login ANTES de derrubar a sessão: se a tela protegida ainda
